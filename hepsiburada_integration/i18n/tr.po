@@ -1585,6 +1585,11 @@ msgid "Hepsiburada Question Conversation Message"
 msgstr "Hepsiburada Soru Mesajı"
 
 #. module: hepsiburada_integration
+#: model:ir.ui.menu,name:hepsiburada_integration.menu_hepsiburada_questions
+msgid "Hepsiburada Questions"
+msgstr "Hepsiburada Soruları"
+
+#. module: hepsiburada_integration
 #: model_terms:ir.ui.view,arch_db:hepsiburada_integration.view_hepsiburada_settlement_form
 msgid "Hepsiburada Settlement"
 msgstr "Hepsiburada Hesaplaşması"
@@ -3100,7 +3105,6 @@ msgstr "Soru içe aktarımı kuyruğa alındı."
 #: code:addons/hepsiburada_integration/models/hepsiburada_backend.py:0
 #: code:addons/hepsiburada_integration/models/hepsiburada_backend.py:0
 #: model:ir.model.fields,field_description:hepsiburada_integration.field_hepsiburada_backend__question_count
-#: model:ir.ui.menu,name:hepsiburada_integration.menu_hepsiburada_questions
 #: model_terms:ir.ui.view,arch_db:hepsiburada_integration.view_hepsiburada_backend_form
 #, python-format
 msgid "Questions"

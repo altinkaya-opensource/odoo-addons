@@ -4601,11 +4601,6 @@ msgid "Questions"
 msgstr ""
 
 #. module: trendyol_integration
-#: model:ir.ui.menu,name:trendyol_integration.menu_trendyol_questions
-msgid "Questions (Q&A)"
-msgstr ""
-
-#. module: trendyol_integration
 #. odoo-python
 #: code:addons/trendyol_integration/wizards/category_sync_wizard.py:0
 #, python-format
@@ -6545,6 +6540,7 @@ msgid "Trendyol Question ID"
 msgstr ""
 
 #. module: trendyol_integration
+#: model:ir.ui.menu,name:trendyol_integration.menu_trendyol_questions
 #: model:ir.actions.act_window,name:trendyol_integration.action_trendyol_question
 msgid "Trendyol Questions"
 msgstr ""

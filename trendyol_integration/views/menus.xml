@@ -6,7 +6,7 @@
         name="Trendyol"
         parent="sale.sale_menu_root"
         sequence="50"
-        groups="base.group_system,marketplace_integration_base.group_marketplace_question"
+        groups="base.group_system,-marketplace_integration_base.group_marketplace_question"
     />
 
     <!-- Orders Menu -->
@@ -22,9 +22,9 @@
     <!-- Customer Questions Menu -->
     <menuitem
         id="menu_trendyol_questions"
-        name="Questions (Q&amp;A)"
-        parent="menu_trendyol_root"
-        sequence="15"
+        name="Trendyol Questions"
+        parent="marketplace_integration_base.menu_marketplace_root"
+        sequence="10"
         action="action_trendyol_question"
         groups="marketplace_integration_base.group_marketplace_question"
     />

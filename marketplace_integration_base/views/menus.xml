@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Customer questions of every marketplace -->
+    <menuitem
+        id="menu_marketplace_root"
+        name="Marketplace"
+        parent="sale.sale_menu_root"
+        sequence="49"
+        groups="group_marketplace_question"
+    />
+</odoo>
