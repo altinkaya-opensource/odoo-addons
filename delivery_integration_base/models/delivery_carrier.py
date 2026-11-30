@@ -228,7 +228,7 @@ class DeliveryCarrier(models.Model):
         :return str: an URL containing the tracking link or False
         """
         res = super().get_tracking_link(picking)
-        shortener = self.url_shortener_id
+        shortener = self.url_shortener_id.sudo()
 
         if (
             not res

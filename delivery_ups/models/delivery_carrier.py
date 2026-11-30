@@ -1066,7 +1066,7 @@ class DeliveryCarrier(models.Model):
                 "https://www.ups.com/track?loc=en_US&tracknum="
                 + picking.carrier_tracking_ref
             )
-            shortener = self.url_shortener_id
+            shortener = self.url_shortener_id.sudo()
             if shortener:
                 existing = shortener.shortened_urls.search(
                     [
