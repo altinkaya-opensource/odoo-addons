@@ -75,8 +75,8 @@ class TestShortURLYourls(TransactionCase):
         shortener._compute_total_shortened_urls()
         self.assertEqual(shortener.total_shortened_urls, 2)
 
-    @patch("requests.get")
-    def test_shorten_url_success(self, mock_get):
+    @patch("requests.post")
+    def test_shorten_url_success(self, mock_post):
         """Test successful URL shortening"""
         shortener = self.env["short.url.yourls"].create(
             {
@@ -93,11 +93,15 @@ class TestShortURLYourls(TransactionCase):
             "shorturl": "https://example.com/abc123",
         }
         mock_response.raise_for_status = Mock()
-        mock_get.return_value = mock_response
+        mock_post.return_value = mock_response
 
         result = shortener.shorten_url("https://very-long-url.com/path/to/page")
 
         self.assertEqual(result, "https://example.com/abc123")
+        # Credentials go in the POST body, never in the URL
+        _args, kwargs = mock_post.call_args
+        self.assertNotIn("params", kwargs)
+        self.assertEqual(kwargs["data"]["password"], "testpass")
         # Verify the line was created
         line = self.env["short.url.yourls.line"].search(
             [("short_url", "=", "https://example.com/abc123")]
@@ -105,8 +109,8 @@ class TestShortURLYourls(TransactionCase):
         self.assertEqual(len(line), 1)
         self.assertEqual(line.long_url, "https://very-long-url.com/path/to/page")
 
-    @patch("requests.get")
-    def test_shorten_url_returns_existing_if_already_shortened(self, mock_get):
+    @patch("requests.post")
+    def test_shorten_url_returns_existing_if_already_shortened(self, mock_post):
         """Test that already shortened URL is returned without API call"""
         shortener = self.env["short.url.yourls"].create(
             {
@@ -129,10 +133,10 @@ class TestShortURLYourls(TransactionCase):
 
         # Should return existing short URL without making API call
         self.assertEqual(result, "https://example.com/existing")
-        mock_get.assert_not_called()
+        mock_post.assert_not_called()
 
-    @patch("requests.get")
-    def test_shorten_url_failure_returns_false(self, mock_get):
+    @patch("requests.post")
+    def test_shorten_url_failure_returns_false(self, mock_post):
         """Test that failed URL shortening returns False"""
         shortener = self.env["short.url.yourls"].create(
             {
@@ -149,7 +153,7 @@ class TestShortURLYourls(TransactionCase):
             "message": "Invalid credentials",
         }
         mock_response.raise_for_status = Mock()
-        mock_get.return_value = mock_response
+        mock_post.return_value = mock_response
 
         result = shortener.shorten_url("https://very-long-url.com/path/to/page")
 
