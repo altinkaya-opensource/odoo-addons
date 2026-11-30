@@ -1,6 +1,6 @@
 {
     "name": "Turkey Addresses",
-    "version": "16.0.1.0.0",
+    "version": "16.0.1.0.1",
     "summary": "Add custom field in Customer like District, Region, Neighbourhood",
     "category": "Partner",
     "license": "LGPL-3",

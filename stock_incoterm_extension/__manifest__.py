@@ -17,7 +17,7 @@
 
 {
     "name": "Stock Incoterm Extension",
-    "version": "16.0.0.1.0",
+    "version": "16.0.0.1.1",
     "license": "AGPL-3",
     "depends": ["stock_account", "sale_stock", "purchase"],
     "author": "OdooMRP team, Altinkaya Enclosures",

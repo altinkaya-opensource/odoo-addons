@@ -7,7 +7,7 @@
 {
     "name": "Short URL Yourls",
     "summary": "YOURLS (FOSS URL shortener service) integration, see yourls.org",
-    "version": "16.0.1.0.0",
+    "version": "16.0.1.0.1",
     "development_status": "Mature",
     "category": "Tools",
     "website": "https://github.com/altinkaya-opensource/odoo-addons",

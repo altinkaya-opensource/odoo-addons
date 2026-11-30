@@ -1,7 +1,10 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_x_makine,x.makine,model_x_makine,,1,1,1,1
-access_mrp_bom_wcparameter,mrp.bom.wcparameter,model_mrp_bom_wcparameter,,1,1,1,1
-access_mrp_bom_template_line,mrp.bom.template.line,model_mrp_bom_template_line,,1,1,1,1
+access_x_makine,x.makine,model_x_makine,mrp.group_mrp_user,1,0,0,0
+access_x_makine_manager,access_x_makine_manager,model_x_makine,mrp.group_mrp_manager,1,1,1,1
+access_mrp_bom_wcparameter,mrp.bom.wcparameter,model_mrp_bom_wcparameter,base.group_user,1,0,0,0
+access_mrp_bom_wcparameter_manager,access_mrp_bom_wcparameter_manager,model_mrp_bom_wcparameter,mrp.group_mrp_manager,1,1,1,1
+access_mrp_bom_template_line,mrp.bom.template.line,model_mrp_bom_template_line,base.group_user,1,0,0,0
+access_mrp_bom_template_line_manager,access_mrp_bom_template_line_manager,model_mrp_bom_template_line,mrp.group_mrp_manager,1,1,1,1
 access_mrp_routing,mrp.routing,model_mrp_routing,mrp.group_mrp_user,1,0,0,0
 access_mrp_routing_manager,mrp.routing.manager,model_mrp_routing,mrp.group_mrp_manager,1,1,1,1
 access_mrp_cancel_more,access_mrp_cancel_more,model_mrp_cancel_more,base.group_user,1,0,0,0
