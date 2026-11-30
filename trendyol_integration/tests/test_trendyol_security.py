@@ -132,17 +132,22 @@ class TestTrendyolSecurity(TrendyolTestCase):
             groups="base.group_user,sales_team.group_sale_salesman_all_leads,"
             "marketplace_integration_base.group_marketplace_question",
         )
+        marketplace = self.env.ref(
+            "marketplace_integration_base.menu_marketplace_root"
+        ).id
         root = self.env.ref("trendyol_integration.menu_trendyol_root").id
         questions = self.env.ref("trendyol_integration.menu_trendyol_questions").id
         orders = self.env.ref("trendyol_integration.menu_trendyol_orders").id
         Menu = self.env["ir.ui.menu"]
 
         self.assertFalse(
-            {root, questions, orders} & Menu.with_user(salesperson)._visible_menu_ids()
+            {marketplace, root, questions, orders}
+            & Menu.with_user(salesperson)._visible_menu_ids()
         )
         visible = Menu.with_user(answerer)._visible_menu_ids()
-        self.assertIn(root, visible)
+        self.assertIn(marketplace, visible)
         self.assertIn(questions, visible)
+        self.assertNotIn(root, visible)
         self.assertNotIn(orders, visible)
         with self.assertRaises(AccessError):
             self.env["trendyol.question"].with_user(salesperson).search([])

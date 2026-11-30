@@ -6,7 +6,7 @@
         name="Hepsiburada"
         parent="sale.sale_menu_root"
         sequence="51"
-        groups="base.group_system,marketplace_integration_base.group_marketplace_question"
+        groups="base.group_system,-marketplace_integration_base.group_marketplace_question"
     />
 
     <!-- Orders Menu -->
@@ -22,8 +22,8 @@
     <!-- Questions Menu -->
     <menuitem
         id="menu_hepsiburada_questions"
-        name="Questions"
-        parent="menu_hepsiburada_root"
+        name="Hepsiburada Questions"
+        parent="marketplace_integration_base.menu_marketplace_root"
         sequence="20"
         action="action_hepsiburada_question"
         groups="marketplace_integration_base.group_marketplace_question"

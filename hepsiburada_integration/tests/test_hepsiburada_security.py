@@ -127,6 +127,9 @@ class TestHepsiburadaSecurity(HepsiburadaCommon):
             groups="base.group_user,sales_team.group_sale_salesman_all_leads,"
             "marketplace_integration_base.group_marketplace_question",
         )
+        marketplace = self.env.ref(
+            "marketplace_integration_base.menu_marketplace_root"
+        ).id
         root = self.env.ref("hepsiburada_integration.menu_hepsiburada_root").id
         questions = self.env.ref(
             "hepsiburada_integration.menu_hepsiburada_questions"
@@ -135,11 +138,13 @@ class TestHepsiburadaSecurity(HepsiburadaCommon):
         Menu = self.env["ir.ui.menu"]
 
         self.assertFalse(
-            {root, questions, orders} & Menu.with_user(salesperson)._visible_menu_ids()
+            {marketplace, root, questions, orders}
+            & Menu.with_user(salesperson)._visible_menu_ids()
         )
         visible = Menu.with_user(answerer)._visible_menu_ids()
-        self.assertIn(root, visible)
+        self.assertIn(marketplace, visible)
         self.assertIn(questions, visible)
+        self.assertNotIn(root, visible)
         self.assertNotIn(orders, visible)
         for model in ("hepsiburada.question", "hepsiburada.question.message"):
             with self.assertRaises(AccessError):
