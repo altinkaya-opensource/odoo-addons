@@ -13,7 +13,7 @@ from .common import HepsiburadaCommon
 
 class TestHepsiburadaSecurity(HepsiburadaCommon):
     def _create_marketplace_user(self, login):
-        user_group = self.env.ref("hepsiburada_integration.group_hepsiburada_user")
+        user_group = self.env.ref("sales_team.group_sale_salesman")
         return (
             self.env["res.users"]
             .with_context(no_reset_password=True)
@@ -77,30 +77,24 @@ class TestHepsiburadaSecurity(HepsiburadaCommon):
         own_question.with_user(user).unlink()
         self.assertFalse(own_question.exists())
 
-    def test_salesperson_without_hepsiburada_group_opens_and_confirms_order(self):
-        """Sale order screens and confirmation must not need the Hepsiburada groups."""
-        partner = self.env["res.partner"].create({"name": "HB No Group Customer"})
+    def test_stock_user_opens_marketplace_sale_order(self):
+        """Users who read sale orders without the sales groups keep working."""
+        partner = self.env["res.partner"].create({"name": "HB Stock User Customer"})
         sale = self.env["sale.order"].create({"partner_id": partner.id})
         self.env["hepsiburada.order"].create(
             {
                 "odoo_id": sale.id,
                 "backend_id": self.backend.id,
-                "hb_order_number": "NO-GROUP",
+                "hb_order_number": "STOCK-USER",
             }
         )
         user = new_test_user(
             self.env,
-            login="hepsiburada-no-group-salesperson",
-            password="Hepsiburada-NoGroup-2026!",
-            groups="base.group_user,sales_team.group_sale_salesman_all_leads,"
-            "stock.group_stock_user",
+            login="hepsiburada-stock-user",
+            password="Hepsiburada-Stock-2026!",
+            groups="base.group_user,stock.group_stock_user",
         )
-        self.assertFalse(
-            user.has_group("hepsiburada_integration.group_hepsiburada_user")
-        )
-        if "ignore_exception" in sale._fields:
-            # Database exception rules are user data, not this module's code.
-            sale.ignore_exception = True
+        self.assertFalse(user.has_group("sales_team.group_sale_salesman"))
         sale = sale.with_user(user)
         views = sale.get_views([(False, "form")])
         arch = etree.fromstring(views["views"]["form"]["arch"])
@@ -115,4 +109,4 @@ class TestHepsiburadaSecurity(HepsiburadaCommon):
         self.env.invalidate_all()
         sale.read(list(form_fields))
         self.env.invalidate_all()
-        sale.action_confirm()
+        self.assertTrue(sale._is_marketplace_order())

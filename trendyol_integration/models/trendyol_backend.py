@@ -68,12 +68,12 @@ class TrendyolBackend(models.Model):
     api_key = fields.Char(
         string="API Key",
         required=True,
-        groups="trendyol_integration.group_trendyol_manager",
+        groups="base.group_system",
     )
     api_secret = fields.Char(
         string="API Secret",
         required=True,
-        groups="trendyol_integration.group_trendyol_manager",
+        groups="base.group_system",
     )
     environment = fields.Selection(
         [
@@ -233,7 +233,7 @@ class TrendyolBackend(models.Model):
     )
     webhook_api_key = fields.Char(
         string="Webhook API Key",
-        groups="trendyol_integration.group_trendyol_manager",
+        groups="base.group_system",
         help="API key that Trendyol sends in x-api-key header "
         "when calling the webhook endpoint.",
     )

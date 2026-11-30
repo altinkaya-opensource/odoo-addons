@@ -6,7 +6,7 @@
         name="Trendyol"
         parent="sale.sale_menu_root"
         sequence="50"
-        groups="group_trendyol_user"
+        groups="sales_team.group_sale_salesman"
     />
 
     <!-- Orders Menu -->
@@ -60,7 +60,7 @@
         name="Configuration"
         parent="menu_trendyol_root"
         sequence="100"
-        groups="group_trendyol_manager"
+        groups="base.group_system"
     />
 
     <!-- Backends -->

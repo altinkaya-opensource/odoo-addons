@@ -46,7 +46,7 @@ class TestHepsiburadaQuestion(HepsiburadaCommon):
         self.assertEqual(question.merchant_sku, "MERCHANT-1")
 
     def test_regular_user_can_answer_without_reading_credentials(self):
-        user_group = self.env.ref("hepsiburada_integration.group_hepsiburada_user")
+        user_group = self.env.ref("sales_team.group_sale_salesman")
         user = (
             self.env["res.users"]
             .with_context(no_reset_password=True)

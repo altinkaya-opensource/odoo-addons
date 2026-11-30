@@ -3,6 +3,7 @@
 
 from lxml import etree
 
+from odoo.exceptions import AccessError
 from odoo.tests.common import new_test_user
 
 from .common import TrendyolTestCase
@@ -21,11 +22,7 @@ class TestTrendyolSecurity(TrendyolTestCase):
                         (
                             6,
                             0,
-                            [
-                                self.env.ref(
-                                    "trendyol_integration.group_trendyol_user"
-                                ).id
-                            ],
+                            [self.env.ref("sales_team.group_sale_salesman").id],
                         )
                     ],
                 }
@@ -69,20 +66,16 @@ class TestTrendyolSecurity(TrendyolTestCase):
 
         self.assertFalse(question.exists())
 
-    def test_salesperson_without_trendyol_group_opens_and_confirms_order(self):
-        """Sale order screens and confirmation must not need the Trendyol groups."""
-        sale, _binding = self._create_sale_and_order(package_id="NO-GROUP")
+    def test_stock_user_opens_marketplace_sale_order(self):
+        """Users who read sale orders without the sales groups keep working."""
+        sale, _binding = self._create_sale_and_order(package_id="STOCK-USER")
         user = new_test_user(
             self.env,
-            login="trendyol-no-group-salesperson",
-            password="Trendyol-NoGroup-2026!",
-            groups="base.group_user,sales_team.group_sale_salesman_all_leads,"
-            "stock.group_stock_user",
+            login="trendyol-stock-user",
+            password="Trendyol-Stock-2026!",
+            groups="base.group_user,stock.group_stock_user",
         )
-        self.assertFalse(user.has_group("trendyol_integration.group_trendyol_user"))
-        if "ignore_exception" in sale._fields:
-            # Database exception rules are user data, not this module's code.
-            sale.ignore_exception = True
+        self.assertFalse(user.has_group("sales_team.group_sale_salesman"))
         sale = sale.with_user(user)
         views = sale.get_views([(False, "form")])
         arch = etree.fromstring(views["views"]["form"]["arch"])
@@ -97,4 +90,25 @@ class TestTrendyolSecurity(TrendyolTestCase):
         self.env.invalidate_all()
         sale.read(list(form_fields))
         self.env.invalidate_all()
-        sale.action_confirm()
+        self.assertTrue(sale._is_marketplace_order())
+
+    def test_salesperson_reads_orders_but_not_credentials(self):
+        _sale, binding = self._create_sale_and_order(package_id="SALESPERSON")
+        user = new_test_user(
+            self.env,
+            login="trendyol-salesperson",
+            password="Trendyol-Sales-2026!",
+            groups="base.group_user,sales_team.group_sale_salesman_all_leads",
+        )
+
+        self.assertEqual(
+            binding.with_user(user).read(["trendyol_order_number"])[0][
+                "trendyol_order_number"
+            ],
+            "ORDER-SALESPERSON",
+        )
+        for field_name in ("api_key", "api_secret", "webhook_api_key"):
+            with self.assertRaises(AccessError):
+                self.backend.with_user(user).read([field_name])
+        with self.assertRaises(AccessError):
+            binding.with_user(user).write({"trendyol_status": "cancelled"})

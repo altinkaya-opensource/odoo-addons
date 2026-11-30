@@ -368,9 +368,7 @@ class TestHepsiburadaWebhook(HepsiburadaCommon, HttpCase):
                         (
                             6,
                             0,
-                            self.env.ref(
-                                "hepsiburada_integration.group_hepsiburada_user"
-                            ).ids,
+                            self.env.ref("sales_team.group_sale_salesman").ids,
                         )
                     ],
                 }

@@ -6,7 +6,7 @@
         name="Hepsiburada"
         parent="sale.sale_menu_root"
         sequence="51"
-        groups="group_hepsiburada_user"
+        groups="sales_team.group_sale_salesman"
     />
 
     <!-- Orders Menu -->
@@ -51,7 +51,7 @@
         name="Configuration"
         parent="menu_hepsiburada_root"
         sequence="100"
-        groups="group_hepsiburada_manager"
+        groups="base.group_system"
     />
 
     <!-- Backends -->
