@@ -14,7 +14,7 @@
                         class="btn-primary"
                         attrs="{'invisible': [('claim_status', '!=', 'waiting_in_action')]}"
                         confirm="Are you sure you want to approve this return claim?"
-                        groups="trendyol_integration.group_trendyol_manager"
+                        groups="base.group_system"
                     />
                     <button
                         name="action_create_return_picking"

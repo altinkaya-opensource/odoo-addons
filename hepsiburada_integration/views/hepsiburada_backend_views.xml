@@ -98,7 +98,7 @@
                         <page
                             string="Webhooks"
                             name="webhooks"
-                            groups="hepsiburada_integration.group_hepsiburada_manager"
+                            groups="base.group_system"
                         >
                             <group>
                                 <field name="webhook_enabled" />

@@ -3,7 +3,7 @@
 
 {
     "name": "Marketplace Integration Base",
-    "version": "16.0.1.1.0",
+    "version": "16.0.1.1.1",
     "category": "Sales/Sales",
     "summary": "Shared helpers for marketplace integration modules",
     "author": "Ahmet Yigit Budak, Altinkaya Enclosures",
@@ -21,7 +21,7 @@
         "delivery_state",
         "queue_job",
     ],
-    "data": [],
+    "data": ["security/security.xml"],
     "installable": True,
     "application": False,
 }

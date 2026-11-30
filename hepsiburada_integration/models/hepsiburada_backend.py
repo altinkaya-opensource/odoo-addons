@@ -60,12 +60,12 @@ class HepsiburadaBackend(models.Model):
     api_username = fields.Char(
         string="API Username",
         required=True,
-        groups="hepsiburada_integration.group_hepsiburada_manager",
+        groups="base.group_system",
     )
     api_password = fields.Char(
         string="API Password",
         required=True,
-        groups="hepsiburada_integration.group_hepsiburada_manager",
+        groups="base.group_system",
     )
     environment = fields.Selection(
         [
@@ -79,20 +79,20 @@ class HepsiburadaBackend(models.Model):
 
     webhook_enabled = fields.Boolean(
         string="Enable Webhooks",
-        groups="hepsiburada_integration.group_hepsiburada_manager",
+        groups="base.group_system",
         copy=False,
     )
     webhook_url = fields.Char(
         string="Webhook Base URL",
         compute="_compute_webhook_url",
-        groups="hepsiburada_integration.group_hepsiburada_manager",
+        groups="base.group_system",
     )
     webhook_username = fields.Char(
-        groups="hepsiburada_integration.group_hepsiburada_manager",
+        groups="base.group_system",
         copy=False,
     )
     webhook_password = fields.Char(
-        groups="hepsiburada_integration.group_hepsiburada_manager",
+        groups="base.group_system",
         copy=False,
     )
 

@@ -14,6 +14,7 @@
                         class="btn-primary"
                         attrs="{'invisible': [('hb_status', 'not in', ['new_request', 'awaiting_action', 'awaiting_pre_approval', 'in_dispute'])]}"
                         confirm="Are you sure you want to accept this claim?"
+                        groups="base.group_system"
                     />
                     <button
                         name="action_reject_claim"
@@ -22,6 +23,7 @@
                         class="btn-danger"
                         attrs="{'invisible': [('hb_status', 'not in', ['new_request', 'awaiting_action', 'awaiting_pre_approval', 'in_dispute'])]}"
                         confirm="Are you sure you want to reject this claim?"
+                        groups="base.group_system"
                     />
                     <field
                         name="hb_status"
