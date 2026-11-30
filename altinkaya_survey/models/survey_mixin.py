@@ -45,12 +45,12 @@ class SurveyMapping(models.AbstractModel):
 
     @api.model
     def _compute_survey_ids(self):
-        """Compute survey_ids field"""
+        """Compute survey_ids field. Sudo: salespeople see the count without
+        survey rights."""
+        UserInput = self.env["survey.user_input"].sudo()
         for record in self:
-            record.survey_ids = self.env["survey.user_input"].search(
-                [
-                    (model_field_mapping[record._name], "=", record.id),
-                ]
+            record.survey_ids = UserInput.search(
+                [(model_field_mapping[record._name], "=", record.id)]
             )
 
     def action_view_surveys(self):
@@ -66,11 +66,10 @@ class SurveyMapping(models.AbstractModel):
         raise NotImplementedError
 
     def _get_default_survey(self, default_field):
-        """Check if survey is default survey. If it is, raise an error"""
-        default_survey_id = self.env["survey.survey"].search(
-            [
-                (default_field, "=", True),
-            ]
+        """Check if survey is default survey. If it is, raise an error.
+        Sudo: the survey invite is built by the system, not the sender."""
+        default_survey_id = (
+            self.env["survey.survey"].sudo().search([(default_field, "=", True)])
         )
         if not default_survey_id:
             raise UserError(_("There is no default survey for partners."))
@@ -87,7 +86,8 @@ class SurveyMapping(models.AbstractModel):
         self.ensure_one()
         # Todo: add context so it won't get computed every time
         base_url = self._get_base_url()
-        UserInput = self.env["survey.user_input"]
+        # Sudo: senders of quotes and statements need no survey rights.
+        UserInput = self.env["survey.user_input"].sudo()
 
         # Read or create survey user input, convert write vals to search domain
         survey_user_input = UserInput.search(
@@ -96,7 +96,7 @@ class SurveyMapping(models.AbstractModel):
             order="id desc",
         )
         if not survey_user_input:
-            survey_user_input = self.env["survey.user_input"].create(vals)
+            survey_user_input = UserInput.create(vals)
 
         survey_url = (
             f"{base_url}/{survey_user_input.partner_id.lang or 'tr_TR'}/survey/"
