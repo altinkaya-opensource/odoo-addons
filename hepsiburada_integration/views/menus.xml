@@ -6,7 +6,7 @@
         name="Hepsiburada"
         parent="sale.sale_menu_root"
         sequence="51"
-        groups="sales_team.group_sale_salesman"
+        groups="base.group_system,marketplace_integration_base.group_marketplace_question"
     />
 
     <!-- Orders Menu -->
@@ -16,6 +16,7 @@
         parent="menu_hepsiburada_root"
         sequence="10"
         action="action_hepsiburada_order"
+        groups="base.group_system"
     />
 
     <!-- Questions Menu -->
@@ -25,6 +26,7 @@
         parent="menu_hepsiburada_root"
         sequence="20"
         action="action_hepsiburada_question"
+        groups="marketplace_integration_base.group_marketplace_question"
     />
 
     <!-- Claims Menu -->
@@ -34,6 +36,7 @@
         parent="menu_hepsiburada_root"
         sequence="22"
         action="action_hepsiburada_claim"
+        groups="base.group_system"
     />
 
     <!-- Settlements Menu -->
@@ -43,6 +46,7 @@
         parent="menu_hepsiburada_root"
         sequence="25"
         action="action_hepsiburada_settlement"
+        groups="base.group_system"
     />
 
     <!-- Configuration Menu -->

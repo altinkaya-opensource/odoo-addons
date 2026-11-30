@@ -350,6 +350,7 @@ msgid "Last Settlement Sync"
 msgstr ""
 
 #. module: marketplace_integration_base
+#: model:ir.module.category,name:marketplace_integration_base.module_category_marketplace
 #. odoo-python
 #: code:addons/marketplace_integration_base/models/marketplace_backend.py:0
 #: code:addons/marketplace_integration_base/models/marketplace_settlement.py:0
@@ -431,6 +432,11 @@ msgstr ""
 #. module: marketplace_integration_base
 #: model:ir.model.fields.selection,name:marketplace_integration_base.selection__marketplace_backend_mixin__environment__prod
 msgid "Production"
+msgstr ""
+
+#. module: marketplace_integration_base
+#: model:res.groups,name:marketplace_integration_base.group_marketplace_question
+msgid "Question Answerer"
 msgstr ""
 
 #. module: marketplace_integration_base

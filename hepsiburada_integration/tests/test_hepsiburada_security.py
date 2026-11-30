@@ -13,7 +13,9 @@ from .common import HepsiburadaCommon
 
 class TestHepsiburadaSecurity(HepsiburadaCommon):
     def _create_marketplace_user(self, login):
-        user_group = self.env.ref("sales_team.group_sale_salesman")
+        user_group = self.env.ref("sales_team.group_sale_salesman") | self.env.ref(
+            "marketplace_integration_base.group_marketplace_question"
+        )
         return (
             self.env["res.users"]
             .with_context(no_reset_password=True)
@@ -110,3 +112,36 @@ class TestHepsiburadaSecurity(HepsiburadaCommon):
         sale.read(list(form_fields))
         self.env.invalidate_all()
         self.assertTrue(sale._is_marketplace_order())
+
+    def test_only_question_answerers_see_questions(self):
+        salesperson = new_test_user(
+            self.env,
+            login="hepsiburada-menu-salesperson",
+            password="Hepsiburada-Menu-2026!",
+            groups="base.group_user,sales_team.group_sale_salesman_all_leads",
+        )
+        answerer = new_test_user(
+            self.env,
+            login="hepsiburada-menu-answerer",
+            password="Hepsiburada-Answer-2026!",
+            groups="base.group_user,sales_team.group_sale_salesman_all_leads,"
+            "marketplace_integration_base.group_marketplace_question",
+        )
+        root = self.env.ref("hepsiburada_integration.menu_hepsiburada_root").id
+        questions = self.env.ref(
+            "hepsiburada_integration.menu_hepsiburada_questions"
+        ).id
+        orders = self.env.ref("hepsiburada_integration.menu_hepsiburada_orders").id
+        Menu = self.env["ir.ui.menu"]
+
+        self.assertFalse(
+            {root, questions, orders} & Menu.with_user(salesperson)._visible_menu_ids()
+        )
+        visible = Menu.with_user(answerer)._visible_menu_ids()
+        self.assertIn(root, visible)
+        self.assertIn(questions, visible)
+        self.assertNotIn(orders, visible)
+        for model in ("hepsiburada.question", "hepsiburada.question.message"):
+            with self.assertRaises(AccessError):
+                self.env[model].with_user(salesperson).search([])
+            self.env[model].with_user(answerer).search([])

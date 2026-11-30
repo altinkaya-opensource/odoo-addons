@@ -21,7 +21,7 @@
         "delivery_state",
         "queue_job",
     ],
-    "data": [],
+    "data": ["security/security.xml"],
     "installable": True,
     "application": False,
 }

@@ -6,7 +6,7 @@
         name="Trendyol"
         parent="sale.sale_menu_root"
         sequence="50"
-        groups="sales_team.group_sale_salesman"
+        groups="base.group_system,marketplace_integration_base.group_marketplace_question"
     />
 
     <!-- Orders Menu -->
@@ -16,6 +16,7 @@
         parent="menu_trendyol_root"
         sequence="10"
         action="action_trendyol_order"
+        groups="base.group_system"
     />
 
     <!-- Customer Questions Menu -->
@@ -25,6 +26,7 @@
         parent="menu_trendyol_root"
         sequence="15"
         action="action_trendyol_question"
+        groups="marketplace_integration_base.group_marketplace_question"
     />
 
     <!-- Claims/Returns Menu -->
@@ -34,6 +36,7 @@
         parent="menu_trendyol_root"
         sequence="20"
         action="action_trendyol_claim"
+        groups="base.group_system"
     />
 
     <!-- Settlements Menu -->
@@ -43,6 +46,7 @@
         parent="menu_trendyol_root"
         sequence="25"
         action="action_trendyol_settlement"
+        groups="base.group_system"
     />
 
     <!-- Products Menu -->
@@ -52,6 +56,7 @@
         parent="menu_trendyol_root"
         sequence="30"
         action="action_trendyol_product_binding"
+        groups="base.group_system"
     />
 
     <!-- Configuration Menu -->

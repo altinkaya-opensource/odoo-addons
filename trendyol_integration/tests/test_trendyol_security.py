@@ -60,7 +60,12 @@ class TestTrendyolSecurity(TrendyolTestCase):
                 "question_text": "Old question",
             }
         )
-        user = self._create_marketplace_user("trendyol-question-delete-user")
+        user = new_test_user(
+            self.env,
+            login="trendyol-question-delete-user",
+            password="Trendyol-Question-2026!",
+            groups="base.group_user,marketplace_integration_base.group_marketplace_question",
+        )
 
         question.with_user(user).unlink()
 
@@ -112,3 +117,33 @@ class TestTrendyolSecurity(TrendyolTestCase):
                 self.backend.with_user(user).read([field_name])
         with self.assertRaises(AccessError):
             binding.with_user(user).write({"trendyol_status": "cancelled"})
+
+    def test_only_question_answerers_see_questions(self):
+        salesperson = new_test_user(
+            self.env,
+            login="trendyol-menu-salesperson",
+            password="Trendyol-Menu-2026!",
+            groups="base.group_user,sales_team.group_sale_salesman_all_leads",
+        )
+        answerer = new_test_user(
+            self.env,
+            login="trendyol-menu-answerer",
+            password="Trendyol-Answer-2026!",
+            groups="base.group_user,sales_team.group_sale_salesman_all_leads,"
+            "marketplace_integration_base.group_marketplace_question",
+        )
+        root = self.env.ref("trendyol_integration.menu_trendyol_root").id
+        questions = self.env.ref("trendyol_integration.menu_trendyol_questions").id
+        orders = self.env.ref("trendyol_integration.menu_trendyol_orders").id
+        Menu = self.env["ir.ui.menu"]
+
+        self.assertFalse(
+            {root, questions, orders} & Menu.with_user(salesperson)._visible_menu_ids()
+        )
+        visible = Menu.with_user(answerer)._visible_menu_ids()
+        self.assertIn(root, visible)
+        self.assertIn(questions, visible)
+        self.assertNotIn(orders, visible)
+        with self.assertRaises(AccessError):
+            self.env["trendyol.question"].with_user(salesperson).search([])
+        self.env["trendyol.question"].with_user(answerer).search([])

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="module_category_marketplace" model="ir.module.category">
+        <field name="name">Marketplace</field>
+        <field name="sequence" eval="100" />
+    </record>
+
+    <!-- Sees and answers Trendyol and Hepsiburada customer questions -->
+    <record id="group_marketplace_question" model="res.groups">
+        <field name="name">Question Answerer</field>
+        <field name="category_id" ref="module_category_marketplace" />
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]" />
+    </record>
+</odoo>
