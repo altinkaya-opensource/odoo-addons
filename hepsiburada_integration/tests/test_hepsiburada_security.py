@@ -3,7 +3,10 @@
 
 from unittest.mock import patch
 
+from lxml import etree
+
 from odoo.exceptions import AccessError
+from odoo.tests.common import new_test_user
 
 from .common import HepsiburadaCommon
 
@@ -73,3 +76,43 @@ class TestHepsiburadaSecurity(HepsiburadaCommon):
             other_question.with_user(user).unlink()
         own_question.with_user(user).unlink()
         self.assertFalse(own_question.exists())
+
+    def test_salesperson_without_hepsiburada_group_opens_and_confirms_order(self):
+        """Sale order screens and confirmation must not need the Hepsiburada groups."""
+        partner = self.env["res.partner"].create({"name": "HB No Group Customer"})
+        sale = self.env["sale.order"].create({"partner_id": partner.id})
+        self.env["hepsiburada.order"].create(
+            {
+                "odoo_id": sale.id,
+                "backend_id": self.backend.id,
+                "hb_order_number": "NO-GROUP",
+            }
+        )
+        user = new_test_user(
+            self.env,
+            login="hepsiburada-no-group-salesperson",
+            password="Hepsiburada-NoGroup-2026!",
+            groups="base.group_user,sales_team.group_sale_salesman_all_leads,"
+            "stock.group_stock_user",
+        )
+        self.assertFalse(
+            user.has_group("hepsiburada_integration.group_hepsiburada_user")
+        )
+        if "ignore_exception" in sale._fields:
+            # Database exception rules are user data, not this module's code.
+            sale.ignore_exception = True
+        sale = sale.with_user(user)
+        views = sale.get_views([(False, "form")])
+        arch = etree.fromstring(views["views"]["form"]["arch"])
+        # The web client reads the fields left in the arch after groups apply.
+        form_fields = {
+            node.get("name")
+            for node in arch.iter("field")
+            if not any(parent.tag == "field" for parent in node.iterancestors())
+        }
+        self.assertNotIn("hepsiburada_binding_ids", form_fields)
+
+        self.env.invalidate_all()
+        sale.read(list(form_fields))
+        self.env.invalidate_all()
+        sale.action_confirm()

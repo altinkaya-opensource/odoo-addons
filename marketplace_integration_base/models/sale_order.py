@@ -11,7 +11,9 @@ class SaleOrder(models.Model):
         return []
 
     def _marketplace_tracking_binding(self):
-        for bindings in self._marketplace_tracking_bindings():
+        # sudo: every salesperson reaches this on confirm and line recompute,
+        # without access to the marketplace order models.
+        for bindings in self.sudo()._marketplace_tracking_bindings():
             binding = fields.first(bindings)
             if binding:
                 return binding

@@ -13,6 +13,7 @@
                     class="oe_stat_button"
                     icon="fa-shopping-bag"
                     attrs="{'invisible': [('trendyol_binding_count', '=', 0)]}"
+                    groups="trendyol_integration.group_trendyol_user"
                 >
                     <field
                         name="trendyol_binding_count"
@@ -46,6 +47,7 @@
                     class="oe_stat_button"
                     icon="fa-shopping-bag"
                     attrs="{'invisible': [('trendyol_binding_count', '=', 0)]}"
+                    groups="trendyol_integration.group_trendyol_user"
                 >
                     <field
                         name="trendyol_binding_count"
