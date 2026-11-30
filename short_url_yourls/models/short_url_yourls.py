@@ -101,7 +101,8 @@ class ShortURLYourls(models.Model):
         while not is_shortened and retries < 3:
             try:
                 retries += 1
-                response = requests.get(service_url, params=vals, timeout=5)
+                # Credentials in the body: query strings land in access logs.
+                response = requests.post(service_url, data=vals, timeout=5)
                 response.raise_for_status()
                 response = response.json()
                 is_shortened = True
