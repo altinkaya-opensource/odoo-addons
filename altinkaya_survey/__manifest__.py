@@ -3,7 +3,7 @@
 
 {
     "name": "Altinkaya Survey Extensions",
-    "version": "16.0.1.0.0",
+    "version": "16.0.1.0.1",
     "category": "Marketing",
     "website": "https://github.com/altinkaya-opensource/odoo-addons",
     "author": "Ahmet Yiğit Budak, Altinkaya Enclosures",
