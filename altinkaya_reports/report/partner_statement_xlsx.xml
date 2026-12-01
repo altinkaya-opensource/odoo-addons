@@ -7,5 +7,9 @@
         <field name="report_name">altinkaya_reports.partner_statement_xlsx</field>
         <field name="report_file">partner_statement</field>
         <field name="print_report_name">'Cari_Hesap_Ekstresi_%s' % object.name</field>
+        <field
+            name="groups_id"
+            eval="[(4, ref('account.group_account_invoice')), (4, ref('account.group_account_readonly'))]"
+        />
     </record>
 </odoo>
