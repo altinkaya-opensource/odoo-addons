@@ -136,15 +136,15 @@ class StockPicking(models.Model):
                 "Picking %s is already invoiced, skipping autoinvoicing.", self.name
             )
             return (
-                self.invoice_ids.filtered(lambda inv: inv.state == "posted")[:1],
+                self.sudo().invoice_ids.filtered(lambda inv: inv.state == "posted")[:1],
                 False,
             )
 
         try:
             with self.env.cr.savepoint():
-                invoice = self.invoice_ids.filtered(lambda inv: inv.state == "draft")[
-                    :1
-                ].sudo()
+                invoice = self.sudo().invoice_ids.filtered(
+                    lambda inv: inv.state == "draft"
+                )[:1]
                 if not invoice:
                     journal_id = self._get_journal_id()
                     self.ewaybill_id = False
@@ -153,7 +153,9 @@ class StockPicking(models.Model):
         except Exception:
             _logger.exception("Failed to post invoice for picking %s.", self.name)
             self.invoice_state = "invoicing_error"
-            invoice = self.invoice_ids.filtered(lambda inv: inv.state == "draft")[:1]
+            invoice = self.sudo().invoice_ids.filtered(
+                lambda inv: inv.state == "draft"
+            )[:1]
             return invoice, self._print_fail_notify_report()
 
         # A posting action can return an exception popup after assigning a number.
