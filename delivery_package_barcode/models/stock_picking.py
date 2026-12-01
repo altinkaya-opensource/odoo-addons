@@ -245,7 +245,8 @@ class StockPicking(models.Model):
                         report_ref,
                     )
                     return False
-                return bool(report.print_document(record_ids=document.ids))
+                # Depot users cannot read invoices; sudo keeps env.user for the printer.
+                return bool(report.sudo().print_document(record_ids=document.ids))
         except Exception:
             _logger.exception(
                 "Failed to queue invoice or e-waybill report for picking %s.", self.name
