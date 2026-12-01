@@ -419,3 +419,10 @@ msgstr ""
 #: model:ir.model,name:delivery_package_barcode.model_delivery_package_barcode_wiz
 msgid "Wizard to read barcode for delivery package"
 msgstr ""
+
+#. module: delivery_package_barcode
+#. odoo-python
+#: code:addons/delivery_package_barcode/models/stock_picking.py:0
+#, python-format
+msgid "You must be in the Can Invoice group to package picking(s) %(pickings)s."
+msgstr ""
