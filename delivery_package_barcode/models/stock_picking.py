@@ -52,6 +52,14 @@ class StockPicking(models.Model):
                     pickings=", ".join(self.mapped("name")),
                 )
             )
+        if not self.env.user.has_group("stock_picking_invoicing.group_picking_invoice"):
+            raise UserError(
+                _(
+                    "You must be in the Can Invoice group to package picking(s) "
+                    "%(pickings)s.",
+                    pickings=", ".join(self.mapped("name")),
+                )
+            )
         for picking in self:
             if picking.state != "done":
                 raise UserError(

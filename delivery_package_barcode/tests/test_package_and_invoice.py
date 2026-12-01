@@ -53,6 +53,8 @@ class TestPackageAndInvoice(TransactionCase):
         cls.carrier = cls.env["delivery.carrier"].search([], limit=1)
         if not cls.carrier:
             raise SkipTest("No delivery carrier is available.")
+        cls.invoice_group = cls.env.ref("stock_picking_invoicing.group_picking_invoice")
+        cls.env.user.groups_id |= cls.invoice_group
 
     def setUp(self):
         super().setUp()
@@ -138,3 +140,20 @@ class TestPackageAndInvoice(TransactionCase):
         with self.assertRaises(UserError):
             picking.package_and_invoice(3, 12.5)
         self.assertFalse(picking.is_packaged)
+
+    def test_refuses_a_stock_user_outside_the_invoice_group(self):
+        picking = self._create_picking()
+        user = self.env["res.users"].create(
+            {
+                "name": "Packaging without invoicing",
+                "login": "package_without_invoice_group",
+                "groups_id": [(6, 0, [self.env.ref("stock.group_stock_user").id])],
+            }
+        )
+        self.assertNotIn(self.invoice_group, user.groups_id)
+
+        with self.assertRaisesRegex(UserError, "Can Invoice"):
+            picking.with_user(user).package_and_invoice(3, 12.5)
+
+        self.assertFalse(picking.is_packaged)
+        self.action_post.assert_not_called()
