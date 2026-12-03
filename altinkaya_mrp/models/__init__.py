@@ -7,5 +7,6 @@ from . import sale_order
 from . import mrp_production
 from . import product_product
 from . import product_template
+from . import stock_move
 from . import stock_rule
 from . import mrp_routing

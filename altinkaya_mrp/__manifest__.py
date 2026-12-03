@@ -26,6 +26,7 @@
         "views/x_makine_views.xml",
         "views/procurement_view.xml",
         "views/mrp_production_views.xml",
+        "views/expected_consumption_views.xml",
         "views/mrp_bom_views.xml",
         "views/mrp_routing_views.xml",
         "views/sale_order_view.xml",
@@ -33,5 +34,11 @@
         "views/maintenance_views.xml",
         "wizards/mrp_cancel_wizard_view.xml",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "altinkaya_mrp/static/src/expected_consumption.js",
+            "altinkaya_mrp/static/src/expected_consumption.xml",
+        ],
+    },
     "installable": True,
 }
