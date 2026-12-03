@@ -1004,3 +1004,9 @@ msgstr "Ürün"
 #: model:ir.model.fields,field_description:altinkaya_mrp.field_x_makine__product_id
 msgid "Machine Product"
 msgstr "Makine Ürünü"
+
+#. module: altinkaya_mrp
+#. odoo-javascript
+#: code:addons/altinkaya_mrp/static/src/copy_reserved_quantity.xml:0
+msgid "Copy reserved quantity"
+msgstr "Rezerve miktarı kopyala"

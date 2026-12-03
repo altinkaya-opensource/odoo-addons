@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="altinkaya_mrp.CopyReservedQuantity" owl="1">
+        <div class="d-flex align-items-center justify-content-between gap-1">
+            <t t-call="web.FloatField" />
+            <button
+                t-if="canCopy"
+                type="button"
+                class="btn btn-link btn-sm o_copy_reserved_qty"
+                title="Copy reserved quantity"
+                aria-label="Copy reserved quantity"
+                t-on-click.stop="copy"
+            >
+                <i class="fa fa-copy" aria-hidden="true" />
+            </button>
+        </div>
+    </t>
+</templates>
