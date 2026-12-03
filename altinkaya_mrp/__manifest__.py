@@ -16,6 +16,7 @@
         "hr",
         "mrp_sale_info",
         "stock_related_move_shortcut",
+        "web_widget_uom_view_precision",
     ],
     "data": [
         "security/ir.model.access.csv",
@@ -26,7 +27,7 @@
         "views/x_makine_views.xml",
         "views/procurement_view.xml",
         "views/mrp_production_views.xml",
-        "views/expected_consumption_views.xml",
+        "views/copy_reserved_quantity_views.xml",
         "views/mrp_bom_views.xml",
         "views/mrp_routing_views.xml",
         "views/sale_order_view.xml",
@@ -36,8 +37,8 @@
     ],
     "assets": {
         "web.assets_backend": [
-            "altinkaya_mrp/static/src/expected_consumption.js",
-            "altinkaya_mrp/static/src/expected_consumption.xml",
+            "altinkaya_mrp/static/src/copy_reserved_quantity.js",
+            "altinkaya_mrp/static/src/copy_reserved_quantity.xml",
         ],
     },
     "installable": True,

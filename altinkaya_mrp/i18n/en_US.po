@@ -996,28 +996,7 @@ msgid "Machine Product"
 msgstr ""
 
 #. module: altinkaya_mrp
-#: code:addons/altinkaya_mrp/models/stock_move.py:0
-msgid "Only open manufacturing components can be filled."
-msgstr ""
-
-#. module: altinkaya_mrp
-#: code:addons/altinkaya_mrp/models/stock_move.py:0
-msgid "Enter the producing quantity on the order first."
-msgstr ""
-
-#. module: altinkaya_mrp
-#: code:addons/altinkaya_mrp/models/stock_move.py:0
-msgid "Add and save a detail line or reserve the material first."
-msgstr ""
-
-#. module: altinkaya_mrp
-#: code:addons/altinkaya_mrp/models/stock_move.py:0
-#, python-format
-msgid "The existing detail lines are short by %(quantity)s %(unit)s."
-msgstr ""
-
-#. module: altinkaya_mrp
-#: code:addons/altinkaya_mrp/models/stock_move.py:0
-#: code:addons/altinkaya_mrp/static/src/expected_consumption.xml:0
-msgid "Use Expected Quantity"
+#. odoo-javascript
+#: code:addons/altinkaya_mrp/static/src/copy_reserved_quantity.xml:0
+msgid "Copy reserved quantity"
 msgstr ""

@@ -1006,28 +1006,7 @@ msgid "Machine Product"
 msgstr "Makine Ürünü"
 
 #. module: altinkaya_mrp
-#: code:addons/altinkaya_mrp/models/stock_move.py:0
-msgid "Only open manufacturing components can be filled."
-msgstr "Bu işlem yalnızca açık üretim bileşenlerinde kullanılabilir."
-
-#. module: altinkaya_mrp
-#: code:addons/altinkaya_mrp/models/stock_move.py:0
-msgid "Enter the producing quantity on the order first."
-msgstr "Önce emirde üretilen miktarı girin."
-
-#. module: altinkaya_mrp
-#: code:addons/altinkaya_mrp/models/stock_move.py:0
-msgid "Add and save a detail line or reserve the material first."
-msgstr "Önce bir detay satırı ekleyip kaydedin veya malzemeyi rezerve edin."
-
-#. module: altinkaya_mrp
-#: code:addons/altinkaya_mrp/models/stock_move.py:0
-#, python-format
-msgid "The existing detail lines are short by %(quantity)s %(unit)s."
-msgstr "Mevcut detay satırlarında %(quantity)s %(unit)s eksik."
-
-#. module: altinkaya_mrp
-#: code:addons/altinkaya_mrp/models/stock_move.py:0
-#: code:addons/altinkaya_mrp/static/src/expected_consumption.xml:0
-msgid "Use Expected Quantity"
-msgstr "Tüketilecek Miktarı Kullan"
+#. odoo-javascript
+#: code:addons/altinkaya_mrp/static/src/copy_reserved_quantity.xml:0
+msgid "Copy reserved quantity"
+msgstr "Rezerve miktarı kopyala"
