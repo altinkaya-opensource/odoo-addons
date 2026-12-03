@@ -4,7 +4,7 @@
 {
     "name": "Sale Payment",
     "summary": "Payment button in sale order",
-    "version": "16.0.1.0.0",
+    "version": "16.0.1.0.1",
     "category": "Sales",
     "author": "yibudak, Terrabit, Altinkaya Enclosures",
     "website": "https://github.com/altinkaya-opensource/odoo-addons",

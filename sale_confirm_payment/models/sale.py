@@ -1,6 +1,8 @@
 # Copyright 2025 Ismail Cagan Yilmaz (https://github.com/milleniumkid)
 # License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl).
 
+from lxml import etree
+
 from odoo import api, fields, models
 from odoo.tools import float_compare
 
@@ -44,6 +46,21 @@ class SaleOrder(models.Model):
         readonly=True,
         store=True,
     )
+
+    @api.model
+    def get_view(self, view_id=None, view_type="form", **options):
+        """Omit payment tags when the user cannot read their display names."""
+        view = super().get_view(view_id, view_type, **options)
+        if view_type == "form" and not self.env["account.payment"].check_access_rights(
+            "read", raise_exception=False
+        ):
+            arch = etree.fromstring(view["arch"])
+            for field in arch.xpath(
+                "//field[@name='payment_ids' and not(ancestor::field)]"
+            ):
+                field.getparent().remove(field)
+            view["arch"] = etree.tostring(arch, encoding="unicode")
+        return view
 
     def action_confirm_payment(self):
         aw_obj = self.env["ir.actions.act_window"]
