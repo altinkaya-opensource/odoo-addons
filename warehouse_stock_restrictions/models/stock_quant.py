@@ -15,6 +15,8 @@
 from odoo import _, api, models
 from odoo.exceptions import AccessError
 
+INVENTORY_ADJUSTMENT = object()
+
 
 class StockQuant(models.Model):
     _inherit = "stock.quant"
@@ -33,14 +35,21 @@ class StockQuant(models.Model):
                         )
                     )
 
-            # All quants are in allowed for the user
-            self = self.with_context(allow_inventory_adjustment=True)
-        return super()._apply_inventory()
+        elif not self.env.user.has_group(
+            "warehouse_stock_restrictions.group_inventory_adjustment_apply"
+        ):
+            return super()._apply_inventory()
+
+        self.check_access_rights("write")
+        self.check_access_rule("write")
+        # Only this authorized call can pass the marker to core and stock.location.
+        quants = self.with_context(allow_inventory_adjustment=INVENTORY_ADJUSTMENT)
+        return super(StockQuant, quants)._apply_inventory()
 
     @api.model
     def user_has_groups(self, groups):
-        """Inherited to skip stock manager group check for inventory ops."""
-        if self.env.context.get("allow_inventory_adjustment"):
+        marker = self.env.context.get("allow_inventory_adjustment")
+        if groups == "stock.group_stock_manager" and marker is INVENTORY_ADJUSTMENT:
             return True
         return super().user_has_groups(groups)
 

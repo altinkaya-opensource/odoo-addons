@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="group_inventory_adjustment_apply" model="res.groups">
+        <field name="name">Apply Inventory Adjustments</field>
+        <field name="category_id" ref="base.module_category_usability" />
+    </record>
+</odoo>

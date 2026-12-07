@@ -149,3 +149,8 @@ msgid ""
 "Warehouse: %(wh)s\n"
 "Product: %(p)s"
 msgstr ""
+
+#. module: warehouse_stock_restrictions
+#: model:res.groups,name:warehouse_stock_restrictions.group_inventory_adjustment_apply
+msgid "Apply Inventory Adjustments"
+msgstr ""
