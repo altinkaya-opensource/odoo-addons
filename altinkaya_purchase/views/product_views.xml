@@ -35,4 +35,16 @@
             </xpath>
         </field>
     </record>
+    <!-- The product template form is the only user of this list. Without
+         "editable" a vendor line opens in a dialog, as on the variant form. -->
+    <record id="altinkaya_purchase_product_supplierinfo_tree_view2" model="ir.ui.view">
+        <field name="name">altinkaya.purchase.product.supplierinfo.tree.view2</field>
+        <field name="model">product.supplierinfo</field>
+        <field name="inherit_id" ref="purchase.product_supplierinfo_tree_view2" />
+        <field name="arch" type="xml">
+            <tree position="attributes">
+                <attribute name="editable" />
+            </tree>
+        </field>
+    </record>
 </odoo>
