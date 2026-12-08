@@ -1,0 +1,362 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 16.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-08 12:33+0000\n"
+"PO-Revision-Date: 2026-12-08 12:33+0000\n"
+"Last-Translator: \n"
+"Language-Team: Turkish\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__message_needaction
+msgid "Action Needed"
+msgstr "Eylem Gerekiyor"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__amount
+msgid "Amount"
+msgstr "Tutar"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__amount_currency
+msgid "Amount in Currency"
+msgstr "Döviz Tutarı"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__message_attachment_count
+msgid "Attachment Count"
+msgstr "Ek Sayısı"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__card_number
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__card_number
+msgid "Card Number"
+msgstr "Kart Numarası"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__balance_end
+msgid "Computed Balance"
+msgstr "Hesaplanan Bakiye"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__create_uid
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__create_uid
+msgid "Created by"
+msgstr "Oluşturan"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__create_date
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__create_date
+msgid "Created on"
+msgstr "Oluşturulma"
+
+#. module: account_credit_card_statement
+#: model:ir.model,name:account_credit_card_statement.model_account_credit_card_statement
+msgid "Credit Card Statement"
+msgstr "Kredi Kartı Ekstresi"
+
+#. module: account_credit_card_statement
+#: model:ir.model,name:account_credit_card_statement.model_account_credit_card_line
+msgid "Credit Card Statement Line"
+msgstr "Kredi Kartı Ekstre Satırı"
+
+#. module: account_credit_card_statement
+#: model:ir.actions.act_window,name:account_credit_card_statement.account_credit_card_statement_action
+#: model:ir.ui.menu,name:account_credit_card_statement.account_credit_card_statement_menu
+msgid "Credit Card Statements"
+msgstr "Kredi Kartı Ekstreleri"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__currency_id
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__currency_id
+msgid "Currency"
+msgstr "Para Birimi"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__date
+msgid "Date"
+msgstr "Tarih"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__name
+msgid "Description"
+msgstr "Açıklama"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__difference
+msgid "Difference"
+msgstr "Fark"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__display_name
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__display_name
+msgid "Display Name"
+msgstr "Görünüm Adı"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__date_due
+msgid "Due Date"
+msgstr "Son Ödeme Tarihi"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__message_follower_ids
+msgid "Followers"
+msgstr "Takipçiler"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "Takipçiler (İş ortakları)"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__foreign_currency_id
+msgid "Foreign Currency"
+msgstr "Döviz Cinsi"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__has_message
+msgid "Has Message"
+msgstr "Mesaj Var"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_line__installment_count
+msgid "How many installments the purchase has."
+msgstr "Harcamanın toplam taksit sayısı."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__id
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__id
+msgid "ID"
+msgstr "ID"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "İşaretliyse, yeni mesajlar dikkatinize sunulacak."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__message_has_error
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr "İşaretliyse, bazı mesajlar gönderi hatası içermektedir."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_line__amount
+msgid ""
+"In the statement currency. A purchase is positive; a payment or a refund is "
+"negative."
+msgstr "Ekstrenin para biriminde. Harcama artı, ödeme veya iade eksi yazılır."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__installment_number
+msgid "Installment"
+msgstr "Taksit No"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__installment_count
+msgid "Installments"
+msgstr "Taksit Sayısı"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__message_is_follower
+msgid "Is Follower"
+msgstr "Takipçi mi"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__journal_id
+#: model_terms:ir.ui.view,arch_db:account_credit_card_statement.account_credit_card_statement_view_search
+msgid "Journal"
+msgstr "Yevmiye"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line____last_update
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement____last_update
+msgid "Last Modified on"
+msgstr "Son Düzenleme"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__write_uid
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__write_uid
+msgid "Last Updated by"
+msgstr "Son Güncelleyen"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__write_date
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__write_date
+msgid "Last Updated on"
+msgstr "Son Güncelleme"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__line_ids
+#: model_terms:ir.ui.view,arch_db:account_credit_card_statement.account_credit_card_statement_view_form
+msgid "Lines"
+msgstr "Satırlar"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__message_main_attachment_id
+msgid "Main Attachment"
+msgstr "Ana Ek"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__message_has_error
+msgid "Message Delivery error"
+msgstr "Mesaj Teslim hatası"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__message_ids
+msgid "Messages"
+msgstr "Mesajlar"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__name
+msgid "Name"
+msgstr "Ad"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__message_needaction_counter
+msgid "Number of Actions"
+msgstr "Eylemlerin Adedi"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__message_has_error_counter
+msgid "Number of errors"
+msgstr "Hata adedi"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "İşlem gerektiren mesaj sayısı"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "Teslimat hatası olan mesaj adedi"
+
+#. module: account_credit_card_statement
+#: model_terms:ir.ui.view,arch_db:account_credit_card_statement.account_credit_card_statement_view_form
+msgid "PDF"
+msgstr "PDF"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__pdf_filename
+msgid "PDF File Name"
+msgstr "PDF Dosya Adı"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__balance_start
+msgid "Previous Balance"
+msgstr "Önceki Bakiye"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__sequence
+msgid "Sequence"
+msgstr "Sıra"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__statement_id
+msgid "Statement"
+msgstr "Ekstre"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__balance_end_real
+msgid "Statement Balance"
+msgstr "Dönem Borcu"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__date
+#: model_terms:ir.ui.view,arch_db:account_credit_card_statement.account_credit_card_statement_view_search
+msgid "Statement Date"
+msgstr "Hesap Kesim Tarihi"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__pdf_file
+msgid "Statement PDF"
+msgstr "Ekstre PDF'i"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__card_number
+msgid "The card number as the statement prints it."
+msgstr "Ekstrede yazdığı şekliyle kart numarası."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_line__card_number
+msgid ""
+"The card of this transaction as the statement prints it, when one statement "
+"lists several cards."
+msgstr ""
+"Ekstrede birden fazla kart varsa, işlemin yapıldığı kartın ekstrede yazdığı "
+"şekliyle numarası."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__balance_start
+msgid "The debt carried over from the previous statement."
+msgstr "Önceki ekstreden devreden borç."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__balance_end_real
+msgid "The debt of the period as the statement prints it."
+msgstr "Ekstrede yazan dönem borcu."
+
+#. module: account_credit_card_statement
+#: model_terms:ir.ui.view,arch_db:account_credit_card_statement.account_credit_card_statement_view_form
+msgid "The lines do not add up to the statement balance."
+msgstr "Satırların toplamı dönem borcunu tutmuyor."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_line__amount_currency
+msgid "The original amount of a purchase made in another currency."
+msgstr "Başka para biriminde yapılan harcamanın özgün tutarı."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__balance_end
+msgid "The previous balance plus the lines."
+msgstr "Önceki bakiye ile satırların toplamı."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__difference
+msgid ""
+"The statement balance minus the computed balance. Zero when the lines add up"
+" to the statement."
+msgstr ""
+"Dönem borcu eksi hesaplanan bakiye. Satırlar ekstreyi tutuyorsa sıfırdır."
+
+#. module: account_credit_card_statement
+#: model_terms:ir.ui.view,arch_db:account_credit_card_statement.account_credit_card_statement_view_form
+msgid "Total"
+msgstr "Toplam"
+
+#. module: account_credit_card_statement
+#: model_terms:ir.ui.view,arch_db:account_credit_card_statement.account_credit_card_statement_view_search
+msgid "Unbalanced"
+msgstr "Farkı Olanlar"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__website_message_ids
+msgid "Website Messages"
+msgstr "Websitesi Mesajları"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__website_message_ids
+msgid "Website communication history"
+msgstr "Websitesi iletişim geçmişi"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_line__installment_number
+msgid "Which installment this line is, e.g. 3 of 6."
+msgstr "Satırın kaçıncı taksit olduğu, ör. 6 taksitin 3'üncüsü."
+
+#. module: account_credit_card_statement
+#: model_terms:ir.ui.view,arch_db:account_credit_card_statement.account_credit_card_statement_view_search
+msgid "Without Lines"
+msgstr "Satırı Olmayanlar"
+
+#. module: account_credit_card_statement
+#: model_terms:ir.ui.view,arch_db:account_credit_card_statement.account_credit_card_statement_view_form
+msgid "e.g. Business Card 11/2026"
+msgstr "ör. Şirket Kartı 11/2026"
