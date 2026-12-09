@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Ahmet Yiğit Budak (https://github.com/yibudak)
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="account_credit_card_statement_view_form" model="ir.ui.view">
+        <field name="name">account.credit.card.statement.form</field>
+        <field name="model">account.credit.card.statement</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button
+                        name="action_create_payments"
+                        type="object"
+                        string="Create Payments"
+                        class="oe_highlight"
+                        groups="account.group_account_user"
+                        confirm="Create and post a payment for every line that has a supplier and no payment yet?"
+                    />
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" />
+                        <h1>
+                            <field
+                                name="name"
+                                placeholder="e.g. Business Card 11/2026"
+                            />
+                        </h1>
+                    </div>
+                    <div
+                        class="alert alert-warning"
+                        role="alert"
+                        attrs="{'invisible': [('difference', '=', 0)]}"
+                    >
+                        The lines do not add up to the statement balance.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="pdf_file" filename="pdf_filename" />
+                            <field name="pdf_filename" invisible="1" />
+                            <field name="journal_id" options="{'no_create': True}" />
+                            <field name="card_number" />
+                            <field name="date" />
+                            <field name="date_due" />
+                        </group>
+                        <group>
+                            <field name="currency_id" options="{'no_create': True}" />
+                            <field name="balance_start" />
+                            <field name="balance_end_real" />
+                            <field name="balance_end" />
+                            <field name="difference" />
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="lines" string="Lines">
+                            <field name="line_ids">
+                                <tree editable="bottom">
+                                    <field name="sequence" widget="handle" />
+                                    <field name="date" />
+                                    <field name="name" />
+                                    <field
+                                        name="partner_id"
+                                        options="{'no_create': True}"
+                                    />
+                                    <field name="payment_id" optional="show" />
+                                    <field name="card_number" optional="show" />
+                                    <field name="installment_number" optional="show" />
+                                    <field name="installment_count" optional="show" />
+                                    <field name="amount_currency" optional="show" />
+                                    <field
+                                        name="foreign_currency_id"
+                                        optional="show"
+                                        options="{'no_create': True}"
+                                    />
+                                    <field name="currency_id" invisible="1" />
+                                    <field name="amount" sum="Total" />
+                                </tree>
+                            </field>
+                        </page>
+                        <page name="pdf" string="PDF">
+                            <field
+                                name="pdf_file"
+                                filename="pdf_filename"
+                                widget="pdf_viewer"
+                                nolabel="1"
+                            />
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" />
+                    <field name="message_ids" />
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="account_credit_card_statement_view_tree" model="ir.ui.view">
+        <field name="name">account.credit.card.statement.tree</field>
+        <field name="model">account.credit.card.statement</field>
+        <field name="arch" type="xml">
+            <tree decoration-warning="difference != 0">
+                <field name="name" />
+                <field name="journal_id" optional="show" />
+                <field name="card_number" optional="show" />
+                <field name="date" />
+                <field name="date_due" />
+                <field name="currency_id" invisible="1" />
+                <field name="balance_start" optional="hide" />
+                <field name="balance_end_real" />
+                <field name="difference" />
+            </tree>
+        </field>
+    </record>
+
+    <record id="account_credit_card_statement_view_search" model="ir.ui.view">
+        <field name="name">account.credit.card.statement.search</field>
+        <field name="model">account.credit.card.statement</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <field name="card_number" />
+                <field name="journal_id" />
+                <filter
+                    name="without_lines"
+                    string="Without Lines"
+                    domain="[('line_ids', '=', False)]"
+                />
+                <filter
+                    name="unbalanced"
+                    string="Unbalanced"
+                    domain="[('difference', '!=', 0)]"
+                />
+                <group>
+                    <filter
+                        name="group_journal"
+                        string="Journal"
+                        context="{'group_by': 'journal_id'}"
+                    />
+                    <filter
+                        name="group_date"
+                        string="Statement Date"
+                        context="{'group_by': 'date'}"
+                    />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="account_credit_card_statement_action" model="ir.actions.act_window">
+        <field name="name">Credit Card Statements</field>
+        <field name="res_model">account.credit.card.statement</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <menuitem
+        id="account_credit_card_statement_menu"
+        parent="account.menu_finance_entries"
+        action="account_credit_card_statement_action"
+        sequence="5"
+    />
+</odoo>

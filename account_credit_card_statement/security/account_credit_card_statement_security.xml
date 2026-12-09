@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Ahmet Yiğit Budak (https://github.com/yibudak)
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo noupdate="1">
+    <!-- The same rules as the bank statement and its lines in account. -->
+    <record id="account_credit_card_statement_comp_rule" model="ir.rule">
+        <field name="name">Credit card statement company rule</field>
+        <field name="model_id" ref="model_account_credit_card_statement" />
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="account_credit_card_line_comp_rule" model="ir.rule">
+        <field name="name">Credit card statement line company rule</field>
+        <field name="model_id" ref="model_account_credit_card_line" />
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+</odoo>
