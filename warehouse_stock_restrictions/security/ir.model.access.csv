@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_stock_inventory_adjustment_name_apply,stock.inventory.adjustment.name apply,stock.model_stock_inventory_adjustment_name,group_inventory_adjustment_apply,1,1,1,0
+access_stock_inventory_conflict_apply,stock.inventory.conflict apply,stock.model_stock_inventory_conflict,group_inventory_adjustment_apply,1,1,1,0
