@@ -149,9 +149,9 @@ msgstr "İşaretliyse, bazı mesajlar gönderi hatası içermektedir."
 #. module: account_credit_card_statement
 #: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_line__amount
 msgid ""
-"In the statement currency. A purchase is positive; a payment or a refund is "
+"In the company currency. A purchase is positive; a payment or a refund is "
 "negative."
-msgstr "Ekstrenin para biriminde. Harcama artı, ödeme veya iade eksi yazılır."
+msgstr "Şirketin para biriminde. Harcama artı, ödeme veya iade eksi yazılır."
 
 #. module: account_credit_card_statement
 #: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__installment_number
@@ -310,8 +310,21 @@ msgstr "Satırların toplamı dönem borcunu tutmuyor."
 
 #. module: account_credit_card_statement
 #: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_line__amount_currency
-msgid "The original amount of a purchase made in another currency."
-msgstr "Başka para biriminde yapılan harcamanın özgün tutarı."
+msgid ""
+"The original amount of a purchase made in another currency, signed like the "
+"amount. The payment of the line is made in it."
+msgstr ""
+"Başka para biriminde yapılan harcamanın özgün tutarı; işareti tutarla "
+"aynıdır. Satırın ödemesi bu tutarla ve bu para biriminde oluşur."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__currency_id
+msgid ""
+"The company currency: the balances and the amounts of the lines are in it. A "
+"statement has no currency of its own."
+msgstr ""
+"Şirketin para birimi: bakiyeler ve satır tutarları bu para birimindedir. "
+"Ekstrenin kendine ait bir para birimi yoktur."
 
 #. module: account_credit_card_statement
 #: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__balance_end

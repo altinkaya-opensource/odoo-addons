@@ -26,14 +26,15 @@ class AccountCreditCardLine(models.Model):
     name = fields.Char("Description", required=True)
     currency_id = fields.Many2one(related="statement_id.currency_id")
     amount = fields.Monetary(
-        help="In the statement currency. A purchase is positive; a payment or a "
+        help="In the company currency. A purchase is positive; a payment or a "
         "refund is negative.",
     )
     foreign_currency_id = fields.Many2one("res.currency")
     amount_currency = fields.Monetary(
         "Amount in Currency",
         currency_field="foreign_currency_id",
-        help="The original amount of a purchase made in another currency.",
+        help="The original amount of a purchase made in another currency, "
+        "signed like the amount. The payment of the line is made in it.",
     )
     installment_number = fields.Integer(
         "Installment", help="Which installment this line is, e.g. 3 of 6."
@@ -73,11 +74,21 @@ class AccountCreditCardLine(models.Model):
                 )
             )
 
+    def _payment_amount(self):
+        """The signed amount and the currency of the payment: the original
+        amount of a purchase made in another currency, else the line amount."""
+        self.ensure_one()
+        # An archived currency has no rates: its payment would book at rate 1.
+        if self.amount_currency and self.foreign_currency_id.active:
+            return self.amount_currency, self.foreign_currency_id
+        return self.amount, self.currency_id
+
     def _payment_values(self):
         """The supplier payment of the line: a purchase is money sent, a
         refund is money received."""
         self.ensure_one()
         statement = self.statement_id
+        amount, currency = self._payment_amount()
         ref = self.name
         if self.installment_count:
             ref = f"{ref} {self.installment_number}/{self.installment_count}"
@@ -87,11 +98,11 @@ class AccountCreditCardLine(models.Model):
         if statement.date and date < statement.date - relativedelta(months=1):
             date = statement.date
         return {
-            "payment_type": "outbound" if self.amount > 0 else "inbound",
+            "payment_type": "outbound" if amount > 0 else "inbound",
             "partner_type": "supplier",
             "partner_id": self.partner_id.id,
-            "amount": abs(self.amount),
-            "currency_id": statement.currency_id.id,
+            "amount": abs(amount),
+            "currency_id": currency.id,
             "date": date,
             "journal_id": statement.journal_id.id,
             "ref": ref,

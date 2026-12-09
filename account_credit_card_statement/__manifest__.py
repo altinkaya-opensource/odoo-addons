@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 {
     "name": "Credit Card Statements",
-    "version": "16.0.1.0.0",
+    "version": "16.0.1.1.0",
     "category": "Accounting/Accounting",
     "summary": "Keep credit card statements with their PDF and lines, and "
     "create the supplier payments of the lines",

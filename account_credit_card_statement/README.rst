@@ -20,9 +20,12 @@ Usage
 the statement balance minus the computed balance: it is zero when the lines
 add up to the statement, and the form warns when they do not.
 
-A line can also hold the original amount of a purchase made in another
-currency, its installment (for example 3 of 6) and the card it belongs to,
-for statements that list several cards.
+The balances and the line amounts are in the company currency: a statement
+has no currency of its own. A line can also hold the original amount and
+currency of a purchase made in another currency, so one statement can list
+purchases in several currencies. A line also holds its installment (for
+example 3 of 6) and the card it belongs to, for statements that list several
+cards.
 
 Payments
 ========
@@ -33,7 +36,9 @@ Every line that has a supplier and no payment yet gets a posted supplier
 payment in that journal, linked on the line:
 
 * a purchase is a payment sent, a refund a payment received;
-* the amount is the line amount in the statement currency;
+* the amount is the line amount in the company currency, or the original
+  amount in its own currency when the line has one and that currency is
+  active;
 * the date is the line date, or the statement date when the line is dated
   more than a month before it, as some banks print the day of the purchase
   on every installment;
