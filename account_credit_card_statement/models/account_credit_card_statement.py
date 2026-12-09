@@ -27,6 +27,9 @@ class AccountCreditCardStatement(models.Model):
         tracking=True,
         help="The journal of the card: the payments of the lines are created in it.",
     )
+    company_id = fields.Many2one(
+        "res.company", related="journal_id.company_id", store=True
+    )
     card_number = fields.Char(help="The card number as the statement prints it.")
     date = fields.Date("Statement Date", tracking=True)
     date_due = fields.Date("Due Date", tracking=True)

@@ -12,6 +12,7 @@
     "depends": ["account"],
     "data": [
         "security/ir.model.access.csv",
+        "security/account_credit_card_statement_security.xml",
         "views/account_credit_card_statement_views.xml",
     ],
     "installable": True,

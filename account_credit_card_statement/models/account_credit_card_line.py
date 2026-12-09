@@ -20,6 +20,7 @@ class AccountCreditCardLine(models.Model):
         index=True,
         ondelete="cascade",
     )
+    company_id = fields.Many2one(related="statement_id.company_id", store=True)
     sequence = fields.Integer(default=10)
     date = fields.Date(required=True)
     name = fields.Char("Description", required=True)

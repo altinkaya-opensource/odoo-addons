@@ -418,3 +418,9 @@ msgid ""
 msgstr ""
 "Harcamanın veya iadenin tedarikçisi. Tedarikçisi olan satıra ödeme "
 "oluşturulur, olmayana oluşturulmaz."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__company_id
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_statement__company_id
+msgid "Company"
+msgstr "Şirket"

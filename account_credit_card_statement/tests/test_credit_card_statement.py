@@ -70,6 +70,44 @@ class TestCreditCardStatement(TransactionCase):
         with self.assertRaises(AccessError):
             self.statement.with_user(employee).read(["name"])
 
+    def test_access_is_that_of_the_bank_statement(self):
+        """The rights and the rules this module gives are the ones account
+        gives on the bank statement and its lines."""
+
+        def own(model, module, records):
+            records = self.env[records].search([("model_id.model", "=", model)])
+            names = records.get_external_id()
+            return records.filtered(
+                lambda record: names[record.id].startswith(f"{module}.")
+            )
+
+        def rights(model, module):
+            return {
+                (
+                    access.group_id,
+                    access.perm_read,
+                    access.perm_write,
+                    access.perm_create,
+                    access.perm_unlink,
+                )
+                for access in own(model, module, "ir.model.access")
+            }
+
+        def rules(model, module):
+            return {
+                (rule.domain_force, rule["global"], rule.groups)
+                for rule in own(model, module, "ir.rule")
+            }
+
+        module = "account_credit_card_statement"
+        for card, bank in (
+            ("account.credit.card.statement", "account.bank.statement"),
+            ("account.credit.card.line", "account.bank.statement.line"),
+        ):
+            self.assertEqual(rights(card, module), rights(bank, "account"))
+            self.assertEqual(rules(card, module), rules(bank, "account"))
+            self.assertTrue(rules(card, module))
+
 
 @tagged("post_install", "-at_install")
 class TestCreditCardPayments(TransactionCase):

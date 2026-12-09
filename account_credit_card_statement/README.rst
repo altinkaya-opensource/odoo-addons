@@ -48,5 +48,8 @@ statement: delete the payment first.
 Access
 ======
 
+The access is the same as the bank statement of the *Invoicing* app, rights
+and record rules alike:
+
 * *Accountant*: create, change and delete statements.
 * *Billing* and *Read-only*: read them.
