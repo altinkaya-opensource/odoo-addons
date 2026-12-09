@@ -1,7 +1,10 @@
 # Copyright 2026 Ahmet Yiğit Budak (https://github.com/yibudak)
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from odoo import fields, models
+from dateutil.relativedelta import relativedelta
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
 
 
 class AccountCreditCardLine(models.Model):
@@ -41,3 +44,54 @@ class AccountCreditCardLine(models.Model):
         help="The card of this transaction as the statement prints it, when "
         "one statement lists several cards.",
     )
+    partner_id = fields.Many2one(
+        "res.partner",
+        "Supplier",
+        help="The supplier of the purchase or the refund. A line with a "
+        "supplier gets a payment; a line without one gets none.",
+    )
+    payment_id = fields.Many2one(
+        "account.payment",
+        readonly=True,
+        copy=False,
+        help="The payment created from this line.",
+    )
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_paid(self):
+        # A line deleted with its payment left behind gets a second payment
+        # when the statement is entered again.
+        paid = self.filtered("payment_id")[:1]
+        if paid:
+            raise UserError(
+                _(
+                    "The line %(line)s has the payment %(payment)s: delete "
+                    "the payment first.",
+                    line=paid.name,
+                    payment=paid.payment_id.display_name,
+                )
+            )
+
+    def _payment_values(self):
+        """The supplier payment of the line: a purchase is money sent, a
+        refund is money received."""
+        self.ensure_one()
+        statement = self.statement_id
+        ref = self.name
+        if self.installment_count:
+            ref = f"{ref} {self.installment_number}/{self.installment_count}"
+        # Some banks print the day of the purchase on every installment, months
+        # back: the payment belongs to the period of the statement.
+        date = self.date
+        if statement.date and date < statement.date - relativedelta(months=1):
+            date = statement.date
+        return {
+            "payment_type": "outbound" if self.amount > 0 else "inbound",
+            "partner_type": "supplier",
+            "partner_id": self.partner_id.id,
+            "amount": abs(self.amount),
+            "currency_id": statement.currency_id.id,
+            "date": date,
+            "journal_id": statement.journal_id.id,
+            "ref": ref,
+        }

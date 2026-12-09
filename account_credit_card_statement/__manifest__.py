@@ -4,7 +4,8 @@
     "name": "Credit Card Statements",
     "version": "16.0.1.0.0",
     "category": "Accounting/Accounting",
-    "summary": "Keep credit card statements with their PDF and their lines",
+    "summary": "Keep credit card statements with their PDF and lines, and "
+    "create the supplier payments of the lines",
     "author": "Altinkaya Enclosures, Ahmet Yiğit Budak",
     "website": "https://github.com/altinkaya-opensource/odoo-addons",
     "license": "AGPL-3",

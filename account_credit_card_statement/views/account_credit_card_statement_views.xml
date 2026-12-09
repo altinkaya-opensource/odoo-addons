@@ -7,6 +7,16 @@
         <field name="model">account.credit.card.statement</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button
+                        name="action_create_payments"
+                        type="object"
+                        string="Create Payments"
+                        class="oe_highlight"
+                        groups="account.group_account_user"
+                        confirm="Create and post a payment for every line that has a supplier and no payment yet?"
+                    />
+                </header>
                 <sheet>
                     <div class="oe_title">
                         <label for="name" />
@@ -48,6 +58,11 @@
                                     <field name="sequence" widget="handle" />
                                     <field name="date" />
                                     <field name="name" />
+                                    <field
+                                        name="partner_id"
+                                        options="{'no_create': True}"
+                                    />
+                                    <field name="payment_id" optional="show" />
                                     <field name="card_number" optional="show" />
                                     <field name="installment_number" optional="show" />
                                     <field name="installment_count" optional="show" />

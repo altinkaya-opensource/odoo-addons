@@ -3,10 +3,8 @@ Credit Card Statements
 ======================
 
 Keep the credit card statements a bank sends: the PDF, the header values
-and one line per transaction.
-
-A statement is a plain record. It makes no journal entry and reconciles
-nothing.
+and one line per transaction, and create the supplier payments of the
+lines.
 
 Usage
 =====
@@ -25,6 +23,27 @@ add up to the statement, and the form warns when they do not.
 A line can also hold the original amount of a purchase made in another
 currency, its installment (for example 3 of 6) and the card it belongs to,
 for statements that list several cards.
+
+Payments
+========
+
+Set the *Journal* of the statement to the journal of the card and the
+*Supplier* of each purchase or refund line, then press *Create Payments*.
+Every line that has a supplier and no payment yet gets a posted supplier
+payment in that journal, linked on the line:
+
+* a purchase is a payment sent, a refund a payment received;
+* the amount is the line amount in the statement currency;
+* the date is the line date, or the statement date when the line is dated
+  more than a month before it, as some banks print the day of the purchase
+  on every installment;
+* the label is the line description, with the installment when it has one.
+
+A line without a supplier gets no payment: the payment made to the card,
+interest and fees. The payments are not reconciled with the bills.
+
+A line that has a payment cannot be deleted, and neither can its
+statement: delete the payment first.
 
 Access
 ======

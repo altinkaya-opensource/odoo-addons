@@ -360,3 +360,61 @@ msgstr "Satırı Olmayanlar"
 #: model_terms:ir.ui.view,arch_db:account_credit_card_statement.account_credit_card_statement_view_form
 msgid "e.g. Business Card 11/2026"
 msgstr "ör. Şirket Kartı 11/2026"
+
+#. module: account_credit_card_statement
+#: model_terms:ir.ui.view,arch_db:account_credit_card_statement.account_credit_card_statement_view_form
+msgid "Create Payments"
+msgstr "Ödemeleri Oluştur"
+
+#. module: account_credit_card_statement
+#: model_terms:ir.ui.view,arch_db:account_credit_card_statement.account_credit_card_statement_view_form
+msgid ""
+"Create and post a payment for every line that has a supplier and no payment "
+"yet?"
+msgstr ""
+"Tedarikçisi olan ve henüz ödemesi olmayan her satır için ödeme oluşturulup "
+"kaydedilsin mi?"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__payment_id
+msgid "Payment"
+msgstr "Ödeme"
+
+#. module: account_credit_card_statement
+#. odoo-python
+#: code:addons/account_credit_card_statement/models/account_credit_card_statement.py:0
+#, python-format
+msgid "Set the journal of %s to create its payments."
+msgstr "%s ekstresinin ödemelerini oluşturmak için yevmiyesini seçin."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,field_description:account_credit_card_statement.field_account_credit_card_line__partner_id
+msgid "Supplier"
+msgstr "Tedarikçi"
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_statement__journal_id
+msgid "The journal of the card: the payments of the lines are created in it."
+msgstr "Kartın yevmiyesi: satırların ödemeleri bu yevmiyede oluşturulur."
+
+#. module: account_credit_card_statement
+#. odoo-python
+#: code:addons/account_credit_card_statement/models/account_credit_card_line.py:0
+#, python-format
+msgid ""
+"The line %(line)s has the payment %(payment)s: delete the payment first."
+msgstr "%(line)s satırının %(payment)s ödemesi var: önce ödemeyi silin."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_line__payment_id
+msgid "The payment created from this line."
+msgstr "Bu satırdan oluşturulan ödeme."
+
+#. module: account_credit_card_statement
+#: model:ir.model.fields,help:account_credit_card_statement.field_account_credit_card_line__partner_id
+msgid ""
+"The supplier of the purchase or the refund. A line with a supplier gets a "
+"payment; a line without one gets none."
+msgstr ""
+"Harcamanın veya iadenin tedarikçisi. Tedarikçisi olan satıra ödeme "
+"oluşturulur, olmayana oluşturulmaz."
