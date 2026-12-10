@@ -35,8 +35,9 @@ class AccountCreditCardStatement(models.Model):
     date_due = fields.Date("Due Date", tracking=True)
     currency_id = fields.Many2one(
         "res.currency",
-        required=True,
-        default=lambda self: self.env.company.currency_id,
+        compute="_compute_currency_id",
+        help="The company currency: the balances and the amounts of the lines "
+        "are in it. A statement has no currency of its own.",
     )
     balance_start = fields.Monetary(
         "Previous Balance",
@@ -64,6 +65,13 @@ class AccountCreditCardStatement(models.Model):
         "account.credit.card.line", "statement_id", string="Lines"
     )
 
+    @api.depends("company_id")
+    @api.depends_context("company")
+    def _compute_currency_id(self):
+        for statement in self:
+            company = statement.company_id or self.env.company
+            statement.currency_id = company.currency_id
+
     @api.depends("balance_start", "balance_end_real", "line_ids.amount")
     def _compute_balance_end(self):
         for statement in self:
@@ -82,7 +90,9 @@ class AccountCreditCardStatement(models.Model):
         no payment yet."""
         self.ensure_one()
         lines = self.line_ids.filtered(
-            lambda line: line.partner_id and not line.payment_id and line.amount
+            lambda line: (
+                line.partner_id and not line.payment_id and line._payment_amount()[0]
+            )
         )
         if not lines:
             return

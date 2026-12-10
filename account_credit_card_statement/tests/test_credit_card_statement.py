@@ -38,6 +38,14 @@ class TestCreditCardStatement(TransactionCase):
         self.assertEqual(self.statement.balance_end, 200.0)
         self.assertEqual(self.statement.difference, 50.0)
 
+    def test_a_statement_is_in_the_company_currency(self):
+        # Also without a journal, so without a company.
+        self.assertFalse(self.statement.company_id)
+        self.assertEqual(self.statement.currency_id, self.env.company.currency_id)
+        self.assertEqual(
+            self.statement.line_ids.currency_id, self.env.company.currency_id
+        )
+
     def test_billing_reads_and_accountant_writes(self):
         biller = new_test_user(
             self.env,
@@ -238,3 +246,62 @@ class TestCreditCardPayments(TransactionCase):
         with self.assertRaises(UserError):
             self.statement.unlink()
         self.payment_line.unlink()
+
+    def test_a_foreign_line_is_paid_in_its_currency(self):
+        company_currency = self.env.company.currency_id
+        euro = self.env.ref("base.EUR")
+        foreign = self.env.ref("base.USD") if company_currency == euro else euro
+        foreign.active = True
+        self.purchase_line.write(
+            {"foreign_currency_id": foreign.id, "amount_currency": 5.0}
+        )
+        self.refund_line.write(
+            {"foreign_currency_id": foreign.id, "amount_currency": -1.0}
+        )
+        # A debt the statement keeps in the other currency has no amount.
+        debt_line = self.payment_line.copy(
+            {
+                "name": "Foreign debt",
+                "amount": 0.0,
+                "foreign_currency_id": foreign.id,
+                "amount_currency": 7.0,
+                "partner_id": self.supplier.id,
+            }
+        )
+        # A currency with no original amount says nothing about the payment.
+        plain_line = self.payment_line.copy(
+            {
+                "name": "No original amount",
+                "amount": 30.0,
+                "foreign_currency_id": foreign.id,
+                "partner_id": self.supplier.id,
+            }
+        )
+        self.statement.action_create_payments()
+        self.assertRecordValues(
+            (self.purchase_line | self.refund_line | debt_line | plain_line).payment_id,
+            [
+                {"payment_type": "outbound", "amount": 5.0, "currency_id": foreign.id},
+                {"payment_type": "inbound", "amount": 1.0, "currency_id": foreign.id},
+                {"payment_type": "outbound", "amount": 7.0, "currency_id": foreign.id},
+                {
+                    "payment_type": "outbound",
+                    "amount": 30.0,
+                    "currency_id": company_currency.id,
+                },
+            ],
+        )
+
+    def test_an_archived_currency_is_paid_in_the_company_currency(self):
+        company_currency = self.env.company.currency_id
+        archived = self.env["res.currency"].create(
+            {"name": "CCT", "symbol": "CCT", "active": False}
+        )
+        self.purchase_line.write(
+            {"foreign_currency_id": archived.id, "amount_currency": 5.0}
+        )
+        self.statement.action_create_payments()
+        self.assertRecordValues(
+            self.purchase_line.payment_id,
+            [{"amount": 250.0, "currency_id": company_currency.id}],
+        )

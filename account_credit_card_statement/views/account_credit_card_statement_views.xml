@@ -44,7 +44,7 @@
                             <field name="date_due" />
                         </group>
                         <group>
-                            <field name="currency_id" options="{'no_create': True}" />
+                            <field name="currency_id" invisible="1" />
                             <field name="balance_start" />
                             <field name="balance_end_real" />
                             <field name="balance_end" />
