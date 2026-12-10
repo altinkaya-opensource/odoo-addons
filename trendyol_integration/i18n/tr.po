@@ -3542,7 +3542,7 @@ msgstr "Min. Sipariş Miktarı"
 #. module: trendyol_integration
 #: model:ir.model.fields,field_description:trendyol_integration.field_trendyol_product_binding__orderpoint_ids
 msgid "Minimum Stock Rules"
-msgstr "Minimum Stok Kuralları"
+msgstr "Yeniden Sipariş Kuralları"
 
 #. module: trendyol_integration
 #: model:ir.model.fields,field_description:trendyol_integration.field_trendyol_product_binding__v_min_iscilik_fiy
@@ -4837,12 +4837,12 @@ msgstr "Reddedildi"
 #. module: trendyol_integration
 #: model:ir.model.fields,field_description:trendyol_integration.field_trendyol_product_binding__reordering_max_qty
 msgid "Reordering Max Qty"
-msgstr "Yeniden Sipariş Maks. Miktarı"
+msgstr "Maks. Miktar"
 
 #. module: trendyol_integration
 #: model:ir.model.fields,field_description:trendyol_integration.field_trendyol_product_binding__reordering_min_qty
 msgid "Reordering Min Qty"
-msgstr "Yeniden Sipariş Min. Miktarı"
+msgstr "Min. Miktar"
 
 #. module: trendyol_integration
 #: model:ir.model.fields,field_description:trendyol_integration.field_trendyol_product_binding__nbr_reordering_rules
@@ -7400,8 +7400,9 @@ msgid ""
 "Action will automatically generate or update the reordering rules of the "
 "product."
 msgstr ""
-"Otomatik stok yenileme kuralı seçildiğinde, zamanlanmış görev ürünün "
-"kurallarını oluşturur veya günceller."
+"Bir veya daha fazla otomatik yeniden sipariş kuralı seçildiğinde, "
+"zamanlanmış görev ürünün yeniden sipariş kurallarını oluşturur veya "
+"günceller."
 
 #. module: trendyol_integration
 #: model:ir.model.fields,field_description:trendyol_integration.field_trendyol_product_binding__product_width

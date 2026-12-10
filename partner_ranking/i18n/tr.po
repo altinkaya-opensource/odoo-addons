@@ -23,7 +23,7 @@ msgstr "İletişim"
 #. module: partner_ranking
 #: model:ir.model,name:partner_ranking.model_stock_warehouse_orderpoint
 msgid "Minimum Inventory Rule"
-msgstr "Min. Envanter Kuralı"
+msgstr "Yeniden Sipariş Kuralı"
 
 #. module: partner_ranking
 #: model:ir.actions.server,name:partner_ranking.ir_cron_res_partner_ranking_ir_actions_server
