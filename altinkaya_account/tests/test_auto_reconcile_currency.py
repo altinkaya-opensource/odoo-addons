@@ -1,3 +1,7 @@
+from datetime import date
+
+from freezegun import freeze_time
+
 from odoo import Command
 from odoo.tests.common import TransactionCase, tagged
 
@@ -101,8 +105,10 @@ class TestAutoReconcileCurrency(TransactionCase):
         )
         self.env.invalidate_all()
 
-    def _create_invoice(self, amount, currency=None):
+    def _create_invoice(self, amount, currency=None, maturity=None, term=None):
         """A posted customer invoice; its open receivable line is returned."""
+        if not term and not maturity:
+            term = self.env.ref("account.account_payment_term_immediate")
         invoice = self.env["account.move"].create(
             {
                 "move_type": "out_invoice",
@@ -110,9 +116,8 @@ class TestAutoReconcileCurrency(TransactionCase):
                 "invoice_date": self.DATE,
                 "journal_id": self.sale_journal.id,
                 "currency_id": (currency or self.currency).id,
-                "invoice_payment_term_id": self.env.ref(
-                    "account.account_payment_term_immediate"
-                ).id,
+                "invoice_date_due": maturity or self.DATE,
+                "invoice_payment_term_id": term.id if term else False,
                 "invoice_line_ids": [
                     Command.create(
                         {
@@ -157,6 +162,7 @@ class TestAutoReconcileCurrency(TransactionCase):
             }
         )
         self._post(move)
+        return move.line_ids.filtered(lambda line: line.account_id == self.receivable)
 
     def _advr_lines(self):
         return self.env["account.move.line"].search(
@@ -166,6 +172,42 @@ class TestAutoReconcileCurrency(TransactionCase):
                 ("account_id", "=", self.receivable.id),
             ]
         )
+
+    def _manual_devir(self, lines):
+        """Use the same selection, write-off button and reconcile action as the form."""
+        model = self.env["account.reconcile.model"].create(
+            {
+                "name": "Test manual carry forward",
+                "journal_id": self.advr_journal.id,
+                "rule_type": "writeoff_button",
+                "line_ids": [
+                    Command.create(
+                        {
+                            "account_id": self.env["account.account"]
+                            .search([("code", "=like", "100.D%")], limit=1)
+                            .id,
+                            "amount_type": "percentage",
+                            "amount_string": "100",
+                        }
+                    )
+                ],
+            }
+        )
+        widget = (
+            self.env["account.account.reconcile"]
+            .with_context(active_test=False)
+            .search(
+                [
+                    ("account_id", "=", self.receivable.id),
+                    ("partner_id", "=", self.partner.id),
+                ],
+                limit=1,
+            )
+        )
+        widget.reconcile_data_info = widget._recompute_data({"counterparts": lines.ids})
+        widget.manual_model_id = model
+        widget._onchange_manual_model_id()
+        widget.reconcile()
 
     def _reconcile_partner(self):
         self.env["account.auto.reconcile"].reconcile_partner(self.partner)
@@ -231,3 +273,101 @@ class TestAutoReconcileCurrency(TransactionCase):
         self.assertTrue(reconciled)
         self.assertTrue(invoice_line.reconciled)
         self.assertFalse(foreign_line.matched_credit_ids)
+
+    def test_foreign_instalments_reopen_in_one_reversal(self):
+        """A 96% payment leaves two distinct, dated residuals in both currencies."""
+        term = self.env["account.payment.term"].create(
+            {
+                "name": "ADVR instalments",
+                "line_ids": [
+                    Command.create({"value": "percent", "value_amount": 95, "days": 0}),
+                    Command.create({"value": "percent", "value_amount": 3, "days": 10}),
+                    Command.create({"value": "balance", "days": 20}),
+                ],
+            }
+        )
+        invoice_lines = self._create_invoice(1000, term=term)
+        self._create_company_currency_payment(48000)
+
+        self._reconcile_partner()
+
+        self.assertTrue(all(invoice_lines.mapped("reconciled")))
+        lines = self._advr_lines()
+        closing = lines.filtered("reconciled")
+        opened = lines - closing
+        self.assertEqual(len(opened.move_id), 1)
+        self.assertEqual(opened.move_id.reversed_entry_id, closing.move_id)
+        self.assertEqual(opened.currency_id, self.currency)
+        self.assertEqual(
+            [
+                (line.date_maturity, line.balance, line.amount_currency)
+                for line in opened.sorted("date_maturity")
+            ],
+            [(date(2026, 10, 27), 1000.0, 20.0), (date(2026, 11, 6), 1000.0, 20.0)],
+        )
+
+    def test_manual_devir_preserves_the_aged_receivable(self):
+        """After the receipt, only the unpaid amounts keep their original dates."""
+        self.DATE = "2025-09-01"
+        currency = self.company.currency_id
+        lines = self._create_company_currency_payment(300)
+        for amount, maturity in (
+            (1300, "2025-09-18"),
+            (240.75, "2025-09-18"),
+            (700.25, "2025-09-21"),
+            (8210.43, "2025-11-02"),
+        ):
+            lines |= self._create_invoice(amount, currency=currency, maturity=maturity)
+        with freeze_time("2025-10-09"):
+            self._manual_devir(lines)
+            transferred = self._advr_lines()
+            closing = transferred.filtered("reconciled")
+            opened = transferred - closing
+            self.assertTrue(all(lines.mapped("reconciled")))
+            self.assertEqual(len(opened.move_id), 1)
+            self.assertEqual(opened.move_id.reversed_entry_id, closing.move_id)
+            self.assertEqual(
+                [
+                    (line.date_maturity, line.amount_residual)
+                    for line in opened.sorted("date_maturity")
+                ],
+                [
+                    (date(2025, 9, 18), 1240.75),
+                    (date(2025, 9, 21), 700.25),
+                    (date(2025, 11, 2), 8210.43),
+                ],
+            )
+            _, overdue_domain = self.partner._get_field_risk_model_domain(
+                "risk_invoice_unpaid"
+            )
+            self.assertAlmostEqual(
+                sum(opened.filtered_domain(overdue_domain).mapped("amount_residual")),
+                1941.00,
+            )
+
+    def test_manual_foreign_devir_uses_its_booked_rate(self):
+        """A later FX rate splits both booked amounts without another conversion."""
+        self.receivable.currency_id = self.currency
+        self.env["res.currency.rate"].create(
+            {
+                "name": "2026-11-01",
+                "rate": 0.03,
+                "currency_id": self.currency.id,
+                "company_id": self.company.id,
+            }
+        )
+        lines = self._create_invoice(15.01, maturity="2026-10-24")
+        lines |= self._create_invoice(1.01, maturity="2026-12-20")
+        with freeze_time("2026-11-18"):
+            self._manual_devir(lines)
+
+        opened = self._advr_lines().filtered(lambda l: not l.reconciled)
+        self.assertTrue(all(lines.mapped("reconciled")))
+        self.assertEqual(opened.currency_id, self.currency)
+        self.assertEqual(
+            [
+                (l.date_maturity, l.amount_residual, l.amount_residual_currency)
+                for l in opened.sorted("date_maturity")
+            ],
+            [(date(2026, 10, 24), 500.33, 15.01), (date(2026, 12, 20), 33.67, 1.01)],
+        )
