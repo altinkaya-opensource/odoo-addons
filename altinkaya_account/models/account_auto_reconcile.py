@@ -14,7 +14,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 import logging
 
-from odoo import fields, models
+from odoo import Command, fields, models
 
 _logger = logging.getLogger(__name__)
 
@@ -144,121 +144,120 @@ class AccountAutoReconcile(models.AbstractModel):
     # ADVR CREATION
     # ==========================================
 
-    def _create_advr_for_line(self, line):
-        """Create ADVR entry with reversal to close residual amount.
-
-        ADVR (Advance/Devir) is a carry-forward record that offsets small residuals
-        to achieve full reconciliation. It creates a journal entry and its reversal,
-        then reconciles with the original line.
-        """
-        # Skip lines from ADVR or currency difference journals to prevent chains
-        skip_journals = ("ADVR",) + CURRENCY_DIFF_JOURNALS
-        if line.journal_id.code in skip_journals:
-            _logger.debug(
-                "Skipping ADVR for %s - already from %s journal",
-                line.move_id.name,
-                line.journal_id.code,
-            )
-            return False
-
-        advr_journal = self.env["account.journal"].search(
-            [("code", "=", "ADVR")], limit=1
+    def _create_advr_for_residual_invoice_lines(self, pay_term_lines):
+        """Carry a customer's remaining instalments in one entry and its reversal."""
+        pay_term_lines.invalidate_recordset(
+            ["amount_residual", "amount_residual_currency", "reconciled"]
         )
+        remaining = pay_term_lines.filtered(
+            lambda l: (
+                not l.reconciled
+                and abs(l.amount_residual) > 0.01
+                and l.journal_id.code not in ("ADVR",) + CURRENCY_DIFF_JOURNALS
+            )
+        )
+        if not remaining:
+            return
+
+        journal = self.env["account.journal"].search([("code", "=", "ADVR")], limit=1)
         devir_account = self.env["account.account"].search(
             [("code", "=like", "100.D%")], limit=1
         )
-
-        if not advr_journal or not devir_account:
+        if not journal or not devir_account:
             _logger.warning("ADVR journal or 100.D account not found")
-            return False
+            return
 
-        residual = line.amount_residual
-        residual_currency = line.amount_residual_currency
-        currency = line.currency_id
-        company_currency = line.company_currency_id
-        is_foreign = currency and currency != company_currency
+        customer_lines = remaining.filtered(
+            lambda l: l.account_type == "asset_receivable"
+        )
+        for partner in customer_lines.partner_id:
+            self._create_advr_for_lines(
+                customer_lines.filtered(lambda l: l.partner_id == partner),
+                journal,
+                devir_account,
+            )
+        # Supplier reconciliation keeps its individual entries.
+        for line in remaining - customer_lines:
+            self._create_advr_for_lines(line, journal, devir_account)
 
-        if abs(residual) < 0.01:
-            return False
+    def _create_advr_for_lines(self, lines, journal, devir_account):
+        """Book both currencies of each residual and reconcile only its source group."""
+        groups = {}
+        for line in lines:
+            maturity = False
+            if line.account_type == "asset_receivable":
+                maturity = line.date_maturity or line.date
+            key = (
+                line.account_id,
+                line.currency_id,
+                maturity,
+                line.amount_residual > 0,
+            )
+            groups.setdefault(key, []).append(line.id)
 
-        # Determine debit/credit based on residual direction
-        if residual > 0:
-            # Positive residual on receivable = customer owes us
-            recv_debit, recv_credit = 0, abs(residual)
-            devir_debit, devir_credit = abs(residual), 0
-        else:
-            # Negative residual = we owe (credit note or overpayment)
-            recv_debit, recv_credit = abs(residual), 0
-            devir_debit, devir_credit = 0, abs(residual)
+        commands = []
+        for (account, currency, maturity, _is_debit), source_ids in groups.items():
+            sources = lines.browse(source_ids)
+            balance = sum(sources.mapped("amount_residual"))
+            amount_currency = sum(sources.mapped("amount_residual_currency"))
+            label = ", ".join([name or "/" for name in sources.move_id.mapped("name")])
+            values = {
+                "partner_id": lines.partner_id.id,
+                "currency_id": currency.id,
+                "name": f"ADVR - {label}",
+            }
+            commands.extend(
+                [
+                    Command.create(
+                        dict(
+                            values,
+                            account_id=account.id,
+                            balance=-balance,
+                            amount_currency=-amount_currency,
+                            date_maturity=maturity,
+                        )
+                    ),
+                    Command.create(
+                        dict(
+                            values,
+                            account_id=devir_account.id,
+                            balance=balance,
+                            amount_currency=amount_currency,
+                        )
+                    ),
+                ]
+            )
 
-        recv_line_vals = {
-            "account_id": line.account_id.id,
-            "partner_id": line.partner_id.id,
-            "debit": recv_debit,
-            "credit": recv_credit,
-            "name": f"ADVR - {line.move_id.name}",
-        }
-        devir_line_vals = {
-            "account_id": devir_account.id,
-            "partner_id": line.partner_id.id,
-            "debit": devir_debit,
-            "credit": devir_credit,
-            "name": f"ADVR - {line.move_id.name}",
-        }
-
-        if is_foreign:
-            recv_line_vals["currency_id"] = currency.id
-            recv_line_vals["amount_currency"] = -residual_currency
-            devir_line_vals["currency_id"] = currency.id
-            devir_line_vals["amount_currency"] = residual_currency
-
-        advr_move = self.env["account.move"].create(
+        names = ", ".join([name or "/" for name in lines.move_id.mapped("name")])
+        move = self.env["account.move"].create(
             {
                 "move_type": "entry",
-                "journal_id": advr_journal.id,
+                "journal_id": journal.id,
                 "date": fields.Date.today(),
-                "ref": f"ADVR - {line.move_id.name}",
-                "partner_id": line.partner_id.id,
-                "line_ids": [
-                    (0, 0, recv_line_vals),
-                    (0, 0, devir_line_vals),
-                ],
+                "ref": f"ADVR - {names}",
+                "partner_id": lines.partner_id.id,
+                "line_ids": commands,
             }
         )
-        advr_move.action_post()
-
-        # Create reversal directly (avoid account.move.reversal wizard
-        # whose default_get is context-sensitive and fragile)
-        reverse_moves = advr_move._reverse_moves(
-            [{"date": advr_move.date, "ref": f"ADVR REV - {line.move_id.name}"}],
-            cancel=False,
+        move.action_post()
+        reversal = move._reverse_moves(
+            [{"date": move.date, "ref": f"ADVR REV - {names}"}], cancel=False
         )
-        reverse_moves.filtered(lambda m: m.state == "draft").action_post()
-
-        # Reconcile ADVR line with original
-        # Use no_exchange_difference to prevent KRFRK creation - ADVR residuals
-        # are not due to exchange rates, they're rounding/matching differences
-        advr_line = advr_move.line_ids.filtered(
-            lambda l: l.account_id == line.account_id
-        )
-        if advr_line:
-            (line + advr_line).with_context(no_exchange_difference=True).reconcile()
-
-        _logger.info("Created ADVR for %s: %.2f", line.move_id.name, residual)
-        return True
-
-    def _create_advr_for_residual_invoice_lines(self, pay_term_lines):
-        """Create ADVR entries for invoice lines that still have residual.
-
-        Only targets invoice pay term lines, not payment lines.
-        Payment residuals should remain available for other invoices.
-        """
-        pay_term_lines.invalidate_recordset(["amount_residual", "reconciled"])
-        remaining = pay_term_lines.filtered(
-            lambda l: not l.reconciled and abs(l.amount_residual) > 0.01
-        )
-        for line in remaining:
-            self._create_advr_for_line(line)
+        reversal.filtered(lambda m: m.state == "draft").action_post()
+        for closing_line in move.line_ids.filtered(
+            lambda l: l.account_id != devir_account
+        ):
+            key = (
+                closing_line.account_id,
+                closing_line.currency_id,
+                closing_line.date_maturity,
+                closing_line.balance < 0,
+            )
+            sources = lines.browse(groups[key])
+            (sources + closing_line).with_context(
+                no_exchange_difference=True
+            ).reconcile()
+        _logger.info("Created %s for %s", move.name, names)
 
     # ==========================================
     # SCENARIO 1: EXACT MATCH (1:1)
