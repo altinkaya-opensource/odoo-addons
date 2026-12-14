@@ -18,6 +18,7 @@
         "merge_picking_orders",
         "stock_picking_invoicing",
         "account_move_exception",
+        "base_report_to_printer",
     ],
     "data": [
         "views/res_partner_views.xml",

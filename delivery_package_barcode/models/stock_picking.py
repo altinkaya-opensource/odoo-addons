@@ -127,7 +127,9 @@ class StockPicking(models.Model):
         invoice = self.env["account.move"]
         print_queued = False
         if not blocked:
-            invoice, print_queued = picking._proceed_autoinvoicing()
+            invoice, print_queued = picking.with_context(
+                package_and_invoice_print=True
+            )._proceed_autoinvoicing()
         return {
             "picking_id": picking.id,
             "picking_name": picking.name,

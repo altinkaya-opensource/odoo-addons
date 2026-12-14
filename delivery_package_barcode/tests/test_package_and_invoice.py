@@ -124,6 +124,21 @@ class TestPackageAndInvoice(TransactionCase):
         self.print_document.assert_not_called()
         self.action_post.assert_not_called()
 
+    def test_invoicing_prints_with_the_guncelle_flag(self):
+        picking = self._create_picking()
+        flags = []
+
+        def proceed(records):
+            flags.append(records.env.context.get("package_and_invoice_print"))
+            return records.env["account.move"], False
+
+        self.patch(type(picking), "_proceed_autoinvoicing", proceed)
+
+        picking.package_and_invoice(3, 12.5)
+
+        # A failed print after commit then cannot fail the saved packaging.
+        self.assertEqual(flags, [True])
+
     def test_similarity_guard(self):
         first = self._create_picking(quantity=5)
         second = self._create_picking(quantity=5)
