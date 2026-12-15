@@ -23,6 +23,13 @@ msgid " - PACK BARCODE"
 msgstr ""
 
 #. module: delivery_package_barcode
+#. odoo-python
+#: code:addons/delivery_package_barcode/models/stock_picking.py:0
+#, python-format
+msgid "%(problem)s Nothing was merged, invoiced or sent to the carrier. Fix the printer and try again."
+msgstr ""
+
+#. module: delivery_package_barcode
 #: model_terms:ir.ui.view,arch_db:delivery_package_barcode.autoinvoicing_fail_notify
 msgid ""
 "<br/>\n"
@@ -260,6 +267,20 @@ msgid "Name"
 msgstr ""
 
 #. module: delivery_package_barcode
+#. odoo-python
+#: code:addons/delivery_package_barcode/models/stock_picking.py:0
+#, python-format
+msgid "No invoice report exists for warehouse %(warehouse)s."
+msgstr ""
+
+#. module: delivery_package_barcode
+#. odoo-python
+#: code:addons/delivery_package_barcode/models/stock_picking.py:0
+#, python-format
+msgid "No printer is set for report %(report)s."
+msgstr ""
+
+#. module: delivery_package_barcode
 #: model:ir.model.fields,field_description:delivery_package_barcode.field_delivery_package_barcode_wiz__package_count
 msgid "Package Count"
 msgstr ""
@@ -298,6 +319,20 @@ msgstr ""
 #: code:addons/delivery_package_barcode/wizard/delivery_package_barcode_wiz.py:0
 #, python-format
 msgid "Please scan a barcode to find the picking."
+msgstr ""
+
+#. module: delivery_package_barcode
+#. odoo-python
+#: code:addons/delivery_package_barcode/models/printing_printer.py:0
+#, python-format
+msgid "Printer %(printer)s cannot be reached."
+msgstr ""
+
+#. module: delivery_package_barcode
+#. odoo-python
+#: code:addons/delivery_package_barcode/models/printing_printer.py:0
+#, python-format
+msgid "Printer %(printer)s is paused or not accepting jobs."
 msgstr ""
 
 #. module: delivery_package_barcode

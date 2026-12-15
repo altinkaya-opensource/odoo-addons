@@ -105,6 +105,8 @@ class StockPicking(models.Model):
         self._check_package_and_invoice()
         self._check_pickings_similarity()
         blocked = any(self.mapped("block_autoinvoicing"))
+        if not blocked:
+            self[:1]._check_printers_ready()
         if len(self) > 1:  # Merge before processing
             wizard_obj = self.env["merge.picking"].create(
                 {
@@ -135,6 +137,50 @@ class StockPicking(models.Model):
             "invoice_name": invoice.name or False,
             "print_queued": print_queued,
         }
+
+    def _invoice_report_xmlid(self, ewaybill):
+        """The report that prints this picking's invoice, or its e-waybill."""
+        warehouse = self.picking_type_id.warehouse_id.name.lower()
+        if ewaybill:
+            return f"l10n_tr_account_ewaybill.action_report_ewaybill_{warehouse}"
+        return f"l10n_tr_account_einvoice_base.action_report_einvoice_{warehouse}"
+
+    def _check_printers_ready(self):
+        """Refuse before anything is merged, invoiced or booked with the carrier
+        when the invoice or the cargo label could not be printed.
+
+        A posted invoice keeps its e-invoice number and its carrier booking, so
+        a print failure after posting cannot undo it. CUPS receives the jobs
+        only after commit, which is why the check has to come first.
+        """
+        self.ensure_one()
+        report = self.env.ref(
+            self._invoice_report_xmlid(self.sale_id.create_ewaybill_within_invoice),
+            raise_if_not_found=False,
+        )
+        if not report:
+            problem = _(
+                "No invoice report exists for warehouse %(warehouse)s.",
+                warehouse=self.picking_type_id.warehouse_id.name,
+            )
+        else:
+            printer = report.sudo().behaviour()["printer"]
+            if printer:
+                problem = printer._not_ready_reason()
+            else:
+                problem = _(
+                    "No printer is set for report %(report)s.", report=report.name
+                )
+        if not problem and self.carrier_id.default_printer_id:
+            problem = self.carrier_id.default_printer_id._not_ready_reason()
+        if problem:
+            raise UserError(
+                _(
+                    "%(problem)s Nothing was merged, invoiced or sent to the carrier. "
+                    "Fix the printer and try again.",
+                    problem=problem,
+                )
+            )
 
     def _proceed_autoinvoicing(self):
         """Post an invoice without letting paperwork failures undo it."""
@@ -232,19 +278,11 @@ class StockPicking(models.Model):
 
         try:
             with self.env.cr.savepoint():
-                warehouse_name_suffix = self.picking_type_id.warehouse_id.name.lower()
-                if self.sale_id.create_ewaybill_within_invoice and self.ewaybill_id:
-                    report_ref = (
-                        "l10n_tr_account_ewaybill."
-                        f"action_report_ewaybill_{warehouse_name_suffix}"
-                    )
-                    document = self.ewaybill_id
-                else:
-                    report_ref = (
-                        "l10n_tr_account_einvoice_base."
-                        f"action_report_einvoice_{warehouse_name_suffix}"
-                    )
-                    document = invoice
+                ewaybill = (
+                    self.sale_id.create_ewaybill_within_invoice and self.ewaybill_id
+                )
+                report_ref = self._invoice_report_xmlid(ewaybill)
+                document = ewaybill or invoice
                 report = self.env.ref(report_ref, raise_if_not_found=False)
                 if not report:
                     _logger.warning(
