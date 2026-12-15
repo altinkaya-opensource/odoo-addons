@@ -389,6 +389,58 @@ Stokta:
                                     </tr>
                                 </tbody>
                             </table>
+                            <t
+                                t-set="moves"
+                                t-value="o.move_ids.filtered(lambda m: m.state != 'cancel')"
+                            />
+                            <t
+                                t-set="following"
+                                t-value="moves.move_dest_ids.filtered(lambda m: m.state != 'cancel').picking_id - o"
+                            />
+                            <table
+                                t-if="following"
+                                class="table table-condensed"
+                                name="linked_transfers"
+                            >
+                                <thead>
+                                    <tr>
+                                        <th colspan="2" class="text-center">
+                                            <strong>Bağlı Transferler</strong>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr
+                                        t-foreach="following"
+                                        t-as="transfer"
+                                        style="border: 2pt solid black; page-break-inside: avoid;"
+                                    >
+                                        <td
+                                            class="text-center"
+                                            style="width: 80px; padding: 4px; vertical-align: middle; line-height: 1;"
+                                        >
+                                            <img
+                                                t-att-src="'/report/barcode/?barcode_type=QR&amp;value=%s&amp;width=300&amp;height=300&amp;quiet=0' % quote_plus(o.env['gs1.digital.link'].build_picking_link(transfer.name))"
+                                                style="width:60px;height:60px;"
+                                            />
+                                            <div t-field="transfer.picking_type_id" />
+                                        </td>
+                                        <td style="vertical-align: middle;">
+                                            <strong>Sonraki Transfer</strong>
+                                            <h4 style="margin: 2px 0; font-size: 20px;">
+                                                <span t-field="transfer.name" />
+                                                :
+                                                <span t-field="transfer.location_id" />
+                                                >>
+                                                <span
+                                                t-field="transfer.location_dest_id"
+                                            />
+                                            </h4>
+                                            <span t-field="transfer.partner_id" />
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
 
                         <div class="footer">
