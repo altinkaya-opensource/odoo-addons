@@ -27,7 +27,7 @@ class TestGs1QrReports(TransactionCase):
         )
 
     def test_linked_transfer_qrs(self):
-        """Print direct neighbors once, even when moves split or share a transfer."""
+        """Only print direct destinations, once per transfer."""
         product = self.env["product.product"].create(
             {"name": "Transfer QR test", "type": "consu", "detailed_type": "consu"}
         )
@@ -68,13 +68,16 @@ class TestGs1QrReports(TransactionCase):
         rows = lxml_html.fromstring(html).xpath(
             "//table[@name='linked_transfers']/tbody/tr"
         )
-        self.assertEqual(len(rows), 3)
-        for picking in (previous, first, second):
+        self.assertEqual(len(rows), 2)
+        self.assertNotIn(previous.name.encode(), html)
+        for picking in (first, second):
             (row,) = [row for row in rows if picking.name in row.text_content()]
-            direction = "Önceki Transfer" if picking == previous else "Sonraki Transfer"
-            self.assertIn(direction, row.text_content())
+            self.assertIn("Sonraki Transfer", row.text_content())
             link = self.env["gs1.digital.link"].build_picking_link(picking.name)
             self.assertIn(quote_plus(link), row.find(".//img").get("src"))
+
+        html = report._render_qweb_html("stock.report_picking", first.ids)[0]
+        self.assertNotIn(b'name="linked_transfers"', html)
 
         html = report._render_qweb_html("stock.report_picking", cancelled.ids)[0]
         self.assertNotIn(b'name="linked_transfers"', html)
