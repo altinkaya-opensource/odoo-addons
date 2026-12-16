@@ -47,6 +47,17 @@ In menu search, **Up/Down** highlights results and **Enter** opens the selected
 menu. Typing resets the selection; keyboard navigation keeps the search input
 focused and scrolls the highlighted result into view.
 
+Menu badges
+-----------
+
+In developer mode, open **Settings > Technical > User Interface > Menu Items**.
+Enable **Show Record Count** for each desired menu and reload the web client.
+An application uses the list it opens. A heading without an action sums the
+marked lists below it, including any overlap. Counts respect the user's record
+rules and initial search filters. Zero hides the badge and 100 or more displays
+**99+**. Badges refresh every minute while the tab is visible and when returning
+to it.
+
 Migration from web_dark_mode
 ----------------------------
 
