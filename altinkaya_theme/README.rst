@@ -52,8 +52,9 @@ Menu badges
 
 In developer mode, open **Settings > Technical > User Interface > Menu Items**.
 Enable **Show Record Count** for each desired menu and reload the web client.
-An application uses the list it opens. A heading without an action sums the
-marked lists below it, including any overlap. Counts respect the user's record
+A menu with submenus always sums its enabled children's badges, even when
+it opens a list itself. Only leaf menus count list records. Overlapping lists
+can count the same record more than once. Counts respect the user's record
 rules and initial search filters. Zero hides the badge and 100 or more displays
 **99+**. Badges refresh every minute while the tab is visible and when returning
 to it.

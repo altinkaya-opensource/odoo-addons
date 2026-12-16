@@ -51,14 +51,13 @@ export const menuBadgeService = {
     const counts = reactive({});
     const active = new Map();
 
-    /** Use the app's resolved action or sum the marked lists under a heading. */
+    /** Sum enabled submenus even when the parent has its own action. */
     function actionIds(item) {
-      if (item.actionID) {
-        return enabled.has(item.id) && item.actionModel === "ir.actions.act_window"
-          ? [item.actionID]
-          : [];
+      if (!enabled.has(item.id)) return [];
+      if (item.children.length) {
+        return item.children.flatMap((id) => actionIds(menu.getMenu(id)));
       }
-      return item.children.flatMap((id) => actionIds(menu.getMenu(id)));
+      return item.actionModel === "ir.actions.act_window" ? [item.actionID] : [];
     }
 
     /** Poll a list only while a badge needs it and the tab is visible. */
