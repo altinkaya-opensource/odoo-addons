@@ -48,7 +48,12 @@ class TestMenuBadge(common.HttpCase):
         menus = self.env["ir.ui.menu"]
         app = menus.create({"name": "Badge app", "count_records": True})
         group = menus.create(
-            {"name": "Badge group", "parent_id": app.id, "count_records": True}
+            {
+                "name": "Badge group",
+                "parent_id": app.id,
+                "action": f"ir.actions.act_window,{action.id}",
+                "count_records": True,
+            }
         )
         first = menus.create(
             {
@@ -99,10 +104,10 @@ class TestMenuBadge(common.HttpCase):
         )
 
     check_menu = """
-    await expect(".o_menu_brand" + badge, "2");
     await expect(".o_pager_limit", "2");
     const toggle = ".o_menu_sections .dropdown-toggle";
     await expect(toggle + badge, "3");
+    await expect(".o_menu_brand" + badge, "99+");
     document.querySelector(toggle).click();
     await expect(".o_menu_sections .dropdown-menu .dropdown-item" + badge, "2");
     const badges = document.querySelectorAll(".o_menu_sections .dropdown-menu" + badge);
@@ -115,7 +120,7 @@ class TestMenuBadge(common.HttpCase):
     document.querySelector(boundary + " .dropdown-toggle").click();
     await expect(boundary + " .dropdown-item:nth-child(2)" + badge, "99");
     document.querySelector(".o_altinkaya_launcher_button").click();
-    await expect(".o_altinkaya_app" + badge, "2");
+    await expect(".o_altinkaya_app" + badge, "99+");
 """
 
 
@@ -123,7 +128,7 @@ class TestMobileMenuBadge(TestMenuBadge):
     browser_size = "390x844"
     touch_enabled = True
     check_menu = """
-    await expect(".o_altinkaya_mobile_title" + badge, "2");
+    await expect(".o_altinkaya_mobile_title" + badge, "99+");
     document.querySelector(".o_altinkaya_mobile_burger button").click();
     await expect(".o_burger_menu_content li > div" + badge, "3");
     const child = await expect(".o_burger_menu_content li li" + badge, "2");
