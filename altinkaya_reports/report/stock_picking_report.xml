@@ -394,11 +394,15 @@ Stokta:
                                 t-value="o.move_ids.filtered(lambda m: m.state != 'cancel')"
                             />
                             <t
+                                t-set="previous"
+                                t-value="moves.move_orig_ids.filtered(lambda m: m.state != 'cancel').picking_id - o"
+                            />
+                            <t
                                 t-set="following"
                                 t-value="moves.move_dest_ids.filtered(lambda m: m.state != 'cancel').picking_id - o"
                             />
                             <table
-                                t-if="following"
+                                t-if="previous or following"
                                 class="table table-condensed"
                                 name="linked_transfers"
                             >
@@ -411,7 +415,7 @@ Stokta:
                                 </thead>
                                 <tbody>
                                     <tr
-                                        t-foreach="following"
+                                        t-foreach="previous | following"
                                         t-as="transfer"
                                         style="border: 2pt solid black; page-break-inside: avoid;"
                                     >
@@ -426,7 +430,12 @@ Stokta:
                                             <div t-field="transfer.picking_type_id" />
                                         </td>
                                         <td style="vertical-align: middle;">
-                                            <strong>Sonraki Transfer</strong>
+                                            <strong t-if="transfer in previous">
+                                                Önceki Transfer
+                                            </strong>
+                                            <strong t-if="transfer in following">
+                                                Sonraki Transfer
+                                            </strong>
                                             <h4 style="margin: 2px 0; font-size: 20px;">
                                                 <span t-field="transfer.name" />
                                                 :
