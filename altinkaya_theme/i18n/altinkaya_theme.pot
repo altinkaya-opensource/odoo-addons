@@ -159,3 +159,13 @@ msgstr ""
 #, python-format
 msgid "Unfollow"
 msgstr ""
+
+#. module: altinkaya_theme
+#: model:ir.model.fields,field_description:altinkaya_theme.field_ir_ui_menu__count_records
+msgid "Show Record Count"
+msgstr ""
+
+#. module: altinkaya_theme
+#: model:ir.model.fields,help:altinkaya_theme.field_ir_ui_menu__count_records
+msgid "Show the number of records visible with the list's default filters."
+msgstr ""

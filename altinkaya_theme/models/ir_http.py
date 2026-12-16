@@ -9,12 +9,16 @@ class IrHttp(models.AbstractModel):
     _inherit = "ir.http"
 
     def session_info(self):
-        """Expose appearance preferences without an extra browser RPC."""
+        """Expose theme preferences and menu badge settings on page load."""
         result = super().session_info()
         result["altinkaya_theme"] = {
             "dark_mode": self.env.user.dark_mode,
             "device_dependent": self.env.user.dark_mode_device_dependent,
         }
+        if self.env.user.has_group("base.group_user"):
+            result["altinkaya_theme"]["count_menu_ids"] = (
+                self.env["ir.ui.menu"].search([("count_records", "=", True)]).ids
+            )
         return result
 
     @classmethod

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="edit_menu_access" model="ir.ui.view">
+        <field name="name">ir.ui.menu.form.record.count</field>
+        <field name="model">ir.ui.menu</field>
+        <field name="inherit_id" ref="base.edit_menu_access" />
+        <field name="arch" type="xml">
+            <field name="action" position="after">
+                <field name="count_records" />
+            </field>
+        </field>
+    </record>
+</odoo>

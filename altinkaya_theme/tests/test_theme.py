@@ -118,6 +118,9 @@ class TestTheme(common.TransactionCase):
             self.env["ir.http"]._set_color_scheme(response)
         response.set_cookie.assert_called_once_with("color_scheme", "dark")
 
+
+@common.tagged("post_install", "-at_install")
+class TestThemeAssets(common.TransactionCase):
     def test_assets_are_scoped_to_backend_bundles(self):
         assets = self.env["ir.asset"]
         for bundle in ("web.assets_backend", "web.dark_mode_assets_backend"):
@@ -209,13 +212,20 @@ class TestLegacyMigration(common.TransactionCase):
 @common.tagged("post_install", "-at_install")
 class TestLauncherUi(common.HttpCase):
     def test_launcher_search_and_keyboard_selection(self):
-        self.env.ref("base.user_admin").write(
-            {"dark_mode": False, "dark_mode_device_dependent": False}
+        login = "ThemeLauncher16"
+        common.new_test_user(
+            self.env,
+            login=login,
+            groups="base.group_system",
+            context={"no_reset_password": True},
+            lang="en_US",
+            dark_mode=False,
+            dark_mode_device_dependent=False,
         )
         self.browser_js(
             "/web",
             LAUNCHER_CHECK,
             "document.querySelector('.o_action_manager > *') !== null",
-            login="admin",
+            login=login,
             timeout=300,
         )

@@ -3,7 +3,7 @@
 {
     "name": "Altinkaya Theme",
     "summary": "Modern light and dark themes for the Odoo backend",
-    "version": "16.0.1.5.0",
+    "version": "16.0.1.6.0",
     "category": "Themes/Backend",
     "author": "Altinkaya Enclosures, initOS GmbH, Odoo Community Association (OCA)",
     "website": "https://github.com/altinkaya-opensource/odoo-addons",
@@ -15,7 +15,7 @@
         "web_company_color",
         "web_theme_classic",
     ],
-    "data": ["views/res_users_views.xml"],
+    "data": ["views/res_users_views.xml", "views/ir_ui_menu_views.xml"],
     "assets": {
         "web.assets_common": [
             ("prepend", "altinkaya_theme/static/src/scss/primary_variables.scss"),
@@ -25,6 +25,7 @@
             "altinkaya_theme/static/src/scss/backend.scss",
             "altinkaya_theme/static/src/js/color_scheme_service.esm.js",
             "altinkaya_theme/static/src/js/menu_search.esm.js",
+            "altinkaya_theme/static/src/js/menu_badge.esm.js",
             "altinkaya_theme/static/src/js/navigation.esm.js",
             "altinkaya_theme/static/src/xml/navigation.xml",
             "altinkaya_theme/static/src/scss/navigation.scss",

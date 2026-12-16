@@ -234,3 +234,27 @@ body.o_web_client {
     }
   }
 }
+
+body.o_web_client {
+  .o_altinkaya_menu_badge {
+    min-width: 1.6em;
+    margin-inline-start: 0.4em;
+    padding: 0.3em 0.45em;
+    font-size: 11px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-indent: 0;
+    vertical-align: middle;
+  }
+
+  .o_altinkaya_app_icon {
+    position: relative;
+
+    .o_altinkaya_menu_badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      box-shadow: 0 0 0 2px $o-view-background-color;
+    }
+  }
+}

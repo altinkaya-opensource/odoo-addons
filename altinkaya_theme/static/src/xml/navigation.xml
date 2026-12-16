@@ -6,6 +6,23 @@
         t-inherit-mode="extension"
         owl="1"
     >
+        <xpath
+            expr="//DropdownItem[@href='getMenuItemHref(currentApp)']"
+            position="attributes"
+        >
+            <attribute name="t-esc" />
+        </xpath>
+        <xpath
+            expr="//DropdownItem[@href='getMenuItemHref(currentApp)']"
+            position="inside"
+        >
+            <t t-esc="currentApp.name" />
+            <MenuBadge
+                t-if="env.services.altinkaya_menu_badges.enabled.has(currentApp.id)"
+                t-key="currentApp.id"
+                menu="currentApp"
+            />
+        </xpath>
         <xpath expr="//nav[contains(@class, 'o_main_navbar')]" position="attributes">
             <attribute
                 name="t-att-class"
@@ -70,6 +87,11 @@
                     class="o_altinkaya_mobile_title d-md-none text-truncate"
                 >
                     <t t-esc="currentApp.name" />
+                    <MenuBadge
+                        t-if="env.services.altinkaya_menu_badges.enabled.has(currentApp.id)"
+                        t-key="currentApp.id"
+                        menu="currentApp"
+                    />
                 </span>
             </div>
         </xpath>
@@ -133,6 +155,11 @@
                             t-else=""
                             t-esc="getApplication(entry.menu).name.slice(0, 1)"
                         />
+                        <MenuBadge
+                            t-if="env.services.altinkaya_menu_badges.enabled.has(entry.menu.id)"
+                            t-key="entry.menu.id"
+                            menu="entry.menu"
+                        />
                     </span>
                     <span class="o_altinkaya_app_label">
                         <strong t-esc="entry.menu.name" />
@@ -149,6 +176,122 @@
                 class="text-muted text-center py-4 mb-0"
             >No matching menu.</p>
         </Dialog>
+    </t>
+    <!-- Nested sections reuse loop indexes. Key each badge by the menu ID. -->
+    <t t-name="altinkaya_theme.MenuBadge" owl="1">
+        <span
+            t-if="label"
+            class="o_altinkaya_menu_badge badge rounded-pill bg-danger"
+            t-esc="label"
+        />
+    </t>
+    <t
+        t-name="altinkaya_theme.SectionBadges"
+        t-inherit="web.NavBar.SectionsMenu"
+        t-inherit-mode="extension"
+        owl="1"
+    >
+        <xpath expr="//DropdownItem" position="attributes">
+            <attribute name="t-esc" />
+        </xpath>
+        <xpath expr="//DropdownItem" position="inside">
+            <t t-esc="section.name" />
+            <MenuBadge
+                t-if="env.services.altinkaya_menu_badges.enabled.has(section.id)"
+                t-key="section.id"
+                menu="section"
+            />
+        </xpath>
+        <xpath expr="//span[@t-att-data-section]" position="after">
+            <MenuBadge
+                t-if="env.services.altinkaya_menu_badges.enabled.has(section.id)"
+                t-key="section.id"
+                menu="section"
+            />
+        </xpath>
+    </t>
+    <t
+        t-name="altinkaya_theme.SubmenuBadges"
+        t-inherit="web.NavBar.SectionsMenu.Dropdown.MenuSlot"
+        t-inherit-mode="extension"
+        owl="1"
+    >
+        <xpath expr="//DropdownItem" position="attributes">
+            <attribute name="t-esc" />
+        </xpath>
+        <xpath expr="//DropdownItem" position="inside">
+            <t t-esc="item.name" />
+            <MenuBadge
+                t-if="env.services.altinkaya_menu_badges.enabled.has(item.id)"
+                t-key="item.id"
+                menu="item"
+            />
+        </xpath>
+        <xpath expr="//div" position="attributes">
+            <attribute name="t-esc" />
+        </xpath>
+        <xpath expr="//div" position="inside">
+            <t t-esc="item.name" />
+            <MenuBadge
+                t-if="env.services.altinkaya_menu_badges.enabled.has(item.id)"
+                t-key="item.id"
+                menu="item"
+            />
+        </xpath>
+    </t>
+    <t
+        t-name="altinkaya_theme.MoreBadges"
+        t-inherit="web.NavBar.SectionsMenu.MoreDropdown"
+        t-inherit-mode="extension"
+        owl="1"
+    >
+        <xpath expr="//DropdownItem" position="attributes">
+            <attribute name="t-esc" />
+        </xpath>
+        <xpath expr="//DropdownItem" position="inside">
+            <t t-esc="section.name" />
+            <MenuBadge
+                t-if="env.services.altinkaya_menu_badges.enabled.has(section.id)"
+                t-key="section.id"
+                menu="section"
+            />
+        </xpath>
+        <xpath expr="//div" position="attributes">
+            <attribute name="t-esc" />
+        </xpath>
+        <xpath expr="//div" position="inside">
+            <t t-esc="section.name" />
+            <MenuBadge
+                t-if="env.services.altinkaya_menu_badges.enabled.has(section.id)"
+                t-key="section.id"
+                menu="section"
+            />
+        </xpath>
+    </t>
+    <t
+        t-name="altinkaya_theme.BurgerBadges"
+        t-inherit="web.BurgerSection"
+        t-inherit-mode="extension"
+        owl="1"
+    >
+        <xpath expr="//div" position="attributes">
+            <attribute name="t-esc" />
+        </xpath>
+        <xpath expr="//div" position="inside">
+            <t t-esc="section.name" />
+            <MenuBadge
+                t-if="env.services.altinkaya_menu_badges.enabled.has(section.id)"
+                t-key="section.id"
+                menu="section"
+            />
+        </xpath>
+        <xpath expr="//li[@t-else]/t[@t-esc='section.name']" position="after">
+            <MenuBadge
+                t-if="env.services.altinkaya_menu_badges.enabled.has(section.id)"
+                t-key="section.id"
+                menu="section"
+            />
+        </xpath>
     </t>
     <!-- Mobile icon controls follow OCA/web_responsive (LGPL-3.0-or-later),
          Copyright 2023 Onestein and 2025 Dixmit. -->

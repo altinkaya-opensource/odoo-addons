@@ -9,9 +9,11 @@ import {
 } from "@odoo/owl";
 import {browser} from "@web/core/browser/browser";
 import {Dialog} from "@web/core/dialog/dialog";
+import {MenuBadge} from "@altinkaya_theme/js/menu_badge.esm";
 import {useHotkey} from "@web/core/hotkeys/hotkey_hook";
 import {useAutofocus, useBus, useService} from "@web/core/utils/hooks";
 import {patch} from "@web/core/utils/patch";
+import {useDebounced} from "@web/core/utils/timing";
 import {NavBar} from "@web/webclient/navbar/navbar";
 import {BurgerMenu} from "@web/webclient/burger_menu/burger_menu";
 import {
@@ -161,11 +163,12 @@ export class AltinkayaMenu extends Component {
   }
 }
 AltinkayaMenu.template = "altinkaya_theme.Menu";
-AltinkayaMenu.components = {Dialog};
+AltinkayaMenu.components = {Dialog, MenuBadge};
 AltinkayaMenu.props = {close: Function};
 
 // Render the native mobile panel beside the tools toggle, exactly once.
-Object.assign(NavBar.components, {AltinkayaBurgerMenu: BurgerMenu});
+Object.assign(NavBar.components, {AltinkayaBurgerMenu: BurgerMenu, MenuBadge});
+Object.assign(BurgerMenu.components, {MenuBadge});
 
 patch(NavBar.prototype, "altinkaya_theme.navigation", {
   /** Mark only explicit debug sessions served from localhost. */
@@ -184,6 +187,11 @@ patch(NavBar.prototype, "altinkaya_theme.navigation", {
   setup() {
     this._super(...arguments);
     this.altinkayaDialog = useService("dialog");
+    useBus(
+      this.env.bus,
+      "ALTINKAYA:BADGE-RESIZED",
+      useDebounced(this.adapt, "animationFrame")
+    );
     this.altinkayaNavigation = useState({toolsOpen: false, closeMenu: null});
     onWillDestroy(() => this.altinkayaNavigation.closeMenu?.());
     useBus(this.env.bus, "ACTION_MANAGER:UPDATE", () => {
