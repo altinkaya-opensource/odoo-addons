@@ -52,12 +52,20 @@ Menu badges
 
 In developer mode, open **Settings > Technical > User Interface > Menu Items**.
 Enable **Show Record Count** for each desired menu and reload the web client.
-A menu with submenus always sums its enabled children's badges, even when
-it opens a list itself. Only leaf menus count list records. Overlapping lists
-can count the same record more than once. Counts respect the user's record
-rules and initial search filters. Zero hides the badge and 100 or more displays
-**99+**. Badges refresh every minute while the tab is visible and when returning
-to it.
+Menus with children always sum their enabled children's badges. Overlapping
+lists can count the same record more than once. Zero hides a badge and 100 or
+more displays **99+**.
+
+For a leaf menu, **Count Domain** filters the action's target model independently
+of the view type. This filter replaces the list filters for the badge only.
+An empty domain (including ``[]``) uses the default list search when the action
+has a list view. All counts respect the current user's record rules.
+
+The browser tab reuses counts for 180 seconds, including across menu closes.
+Successful create, write, delete, duplicate, archive and object button calls
+invalidate counts for the affected model in that tab. Clearing Odoo's caches
+invalidates all counts. Visible badges refresh immediately. Closed menus wait
+until opened. Changes made elsewhere appear on the next refresh.
 
 Migration from web_dark_mode
 ----------------------------

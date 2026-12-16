@@ -7,6 +7,14 @@
         <field name="arch" type="xml">
             <field name="action" position="after">
                 <field name="count_records" />
+                <field name="count_model" invisible="1" groups="base.group_system" />
+                <field
+                    name="count_domain"
+                    widget="domain"
+                    options="{'model': 'count_model', 'in_dialog': True}"
+                    groups="base.group_system"
+                    attrs="{'invisible': ['|', ('count_records', '=', False), ('count_model', '=', False)]}"
+                />
             </field>
         </field>
     </record>
