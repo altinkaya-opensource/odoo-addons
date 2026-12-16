@@ -16,9 +16,10 @@ class IrHttp(models.AbstractModel):
             "device_dependent": self.env.user.dark_mode_device_dependent,
         }
         if self.env.user.has_group("base.group_user"):
-            result["altinkaya_theme"]["count_menu_ids"] = (
-                self.env["ir.ui.menu"].search([("count_records", "=", True)]).ids
-            )
+            menus = self.env["ir.ui.menu"].search([("count_records", "=", True)])
+            result["altinkaya_theme"]["count_domains"] = {
+                menu.id: (menu.count_domain or "").strip() for menu in menus
+            }
         return result
 
     @classmethod

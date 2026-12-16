@@ -8,7 +8,7 @@ class TestMenuBadge(common.HttpCase):
     def setUp(self):
         super().setUp()
         self.login = "ThemeBadge16"
-        common.new_test_user(
+        self.user = common.new_test_user(
             self.env,
             login=self.login,
             context={"no_reset_password": True},
@@ -92,6 +92,8 @@ class TestMenuBadge(common.HttpCase):
                 }
             )
         self.url = f"/web#menu_id={app.id}"
+        self.first = first
+        self.records = records
 
     def test_menu_record_counts(self):
         """Match the restricted user's list and sum only marked submenus."""
@@ -137,6 +139,136 @@ class TestMobileMenuBadge(TestMenuBadge):
     }
     await expect(".o_burger_menu_content li:nth-child(2) > div" + badge, "99+");
 """
+
+
+class TestMenuBadgeCache(TestMenuBadge):
+    def setUp(self):
+        super().setUp()
+        # Only the dropdown subscribes to these counters.
+        self.first.parent_id.count_records = False
+        self.first.count_domain = "[]"
+        self.first.copy(
+            {
+                "name": "Domain overrides action and search defaults",
+                "sequence": 5,
+                "count_domain": (
+                    f"['|', ('id', 'in', {self.records[2:7].ids}), "
+                    f"('parent_id', '=', {self.records[0].id})]"
+                ),
+            }
+        )
+        form = self.first.action.copy({"view_mode": "form"})
+        other = self.first.copy(
+            {
+                "name": "Form only",
+                "action": f"ir.actions.act_window,{form.id}",
+                "sequence": 6,
+                "count_domain": f"[('id', '=', {self.records[8].id})]",
+            }
+        )
+        self.assertEqual(other.count_model, "res.partner.category")
+        self.assertFalse(self.first.parent_id.count_model)
+        self.user.write(
+            {"groups_id": [(4, self.env.ref("base.group_partner_manager").id)]}
+        )
+        self.check_menu = self.check_menu.replace(
+            "RECORD_ID", str(self.records[5].id)
+        ).replace("PARENT_ID", str(self.records[0].id))
+
+    check_menu = """
+    const toggle = document.querySelector(".o_menu_sections .dropdown-toggle");
+    const selector = (n) => ".o_menu_sections .dropdown-menu .dropdown-item:nth-child("
+        + n + ")" + badge;
+    const calls = () => performance.getEntriesByType("resource").filter(
+        (r) => r.name.endsWith("/res.partner.category/search_count")
+    ).length;
+    await expect(".o_menu_brand" + badge, "99+");
+    performance.clearResourceTimings();
+    toggle.click();
+    await expect(selector(1), "2");
+    await expect(selector(5), "4");
+    await expect(selector(6), "1");
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    toggle.click();
+    await frame();
+    await frame();
+    const initial = calls();
+    const now = Date.now;
+    const start = now();
+    try {
+        Date.now = () => start + 170000;
+        toggle.click();
+        await expect(selector(5), "4");
+        await frame();
+        if (!initial || calls() !== initial) throw new Error("Cache miss on reopen");
+        Date.now = () => start + 180001;
+        document.dispatchEvent(new Event("visibilitychange"));
+        await expect(selector(5), "4");
+        await frame();
+        if (calls() === initial) throw new Error("Cache did not expire");
+    } finally {
+        Date.now = now;
+    }
+    const orm = odoo.__WOWL_DEBUG__.root.env.services.orm;
+    const model = "res.partner.category";
+    const id = await orm.create(model, [{name: "New badge", parent_id: PARENT_ID}]);
+    await expect(selector(5), "5");
+    await orm.unlink(model, [id]);
+    await expect(selector(5), "4");
+    await orm.write(model, [RECORD_ID], {active: false});
+    await expect(selector(5), "3");
+    await orm.write(model, [RECORD_ID], {active: true});
+    await expect(selector(5), "4");
+    toggle.click();
+    await frame();
+    await frame();
+    await orm.unlink(model, [RECORD_ID]);
+    toggle.click();
+    await expect(selector(5), "3");
+    await expect(selector(1), "2");
+"""
+
+
+@common.tagged("post_install", "-at_install")
+class TestMenuDomainEditor(common.HttpCase):
+    def test_count_domain_editor(self):
+        """The menu form's editor previews the target model in developer mode."""
+        login = "ThemeEditor16"
+        common.new_test_user(
+            self.env,
+            login=login,
+            groups="base.group_system,base.group_no_one",
+            context={"no_reset_password": True},
+            dark_mode=False,
+            dark_mode_device_dependent=False,
+        )
+        action = self.env.ref("base.grant_menu_access")
+        menu_id = self.env.ref("base.menu_custom").id
+        menu = self.env["ir.ui.menu"].create(
+            {
+                "name": "Domain editor",
+                "action": f"ir.actions.act_window,{action.id}",
+                "count_records": True,
+                "count_domain": f"[('id', '=', {menu_id})]",
+            }
+        )
+        self.browser_js(
+            f"/web?debug=1#action={action.id}&model=ir.ui.menu"
+            f"&view_type=form&id={menu.id}",
+            """
+            const button = document.querySelector(
+                "[name=count_domain] .o_domain_show_selection_button"
+            );
+            if (parseInt(button.textContent, 10) !== 1 || !button.offsetWidth) {
+                throw new Error("Missing or incorrect count domain preview");
+            }
+            console.log("test successful");
+            """,
+            "!!document.querySelector('[name=count_domain] "
+            ".o_domain_show_selection_button')",
+            timeout=25,
+            login=login,
+        )
 
 
 CHECK_BADGES = """

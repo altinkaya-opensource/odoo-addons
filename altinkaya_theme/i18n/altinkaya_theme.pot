@@ -167,5 +167,20 @@ msgstr ""
 
 #. module: altinkaya_theme
 #: model:ir.model.fields,help:altinkaya_theme.field_ir_ui_menu__count_records
-msgid "Show the number of records visible with the list's default filters."
+msgid "Count matching records or sum the enabled submenus."
+msgstr ""
+
+#. module: altinkaya_theme
+#: model:ir.model.fields,field_description:altinkaya_theme.field_ir_ui_menu__count_domain
+msgid "Count Domain"
+msgstr ""
+
+#. module: altinkaya_theme
+#: model:ir.model.fields,help:altinkaya_theme.field_ir_ui_menu__count_domain
+msgid "Override the list filters for this badge only. Leave empty or use [] to count the default list results."
+msgstr ""
+
+#. module: altinkaya_theme
+#: model:ir.model.fields,field_description:altinkaya_theme.field_ir_ui_menu__count_model
+msgid "Count Model"
 msgstr ""

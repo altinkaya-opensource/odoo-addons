@@ -1,32 +1,75 @@
 /** @odoo-module **/
 import {Component, reactive, useEffect, useState} from "@odoo/owl";
+import {Domain} from "@web/core/domain";
 import {SearchModel} from "@web/search/search_model";
 import {browser} from "@web/core/browser/browser";
+import {patch} from "@web/core/utils/patch";
 import {registry} from "@web/core/registry";
+import {rpcService} from "@web/core/network/rpc_service";
 import {session} from "@web/session";
 
 const COUNT_LIMIT = 100;
+const CACHE_MS = 180000;
+const MUTATIONS = new Set([
+  "create",
+  "name_create",
+  "write",
+  "unlink",
+  "copy",
+  "action_archive",
+  "action_unarchive",
+  "toggle_active",
+]);
 
-/** Reproduce the initial list search without navigating or loading its rows. */
-async function countAction(env, actionId) {
-  const {action, orm} = env.services;
-  const {
-    context,
-    domain,
-    res_model: resModel,
-    views,
-  } = await action.loadAction(actionId);
+patch(rpcService, "altinkaya_theme.menu_badges", {
+  /** Refresh matching badges only after a successful mutation or object button.
+   *
+   * @override
+   */
+  start(env) {
+    const rpc = this._super(...arguments);
+    if (!Object.keys(session.altinkaya_theme?.count_domains || {}).length) return rpc;
+    return (route, params, settings) => {
+      const request = rpc(route, params, settings);
+      const mutation =
+        route === "/web/dataset/call_button" ||
+        (MUTATIONS.has(params?.method) && route.startsWith("/web/dataset/call_kw"));
+      if (!params?.model || !mutation) return request;
+      const result = request.then((value) => {
+        env.services.altinkaya_menu_badges?.invalidate(params.model);
+        return value;
+      });
+      result.abort = request.abort?.bind(request);
+      return result;
+    };
+  },
+});
+
+/** A custom domain replaces the entire initial list search, even on other views. */
+async function countMenu(env, item, domain, entry) {
+  const {action, orm, user} = env.services;
+  const target = await action.loadAction(item.actionID);
+  const resModel = target.res_model || target.model_name;
+  entry.model = resModel;
+  if (!resModel) return 0;
+  if (domain) {
+    const filter = new Domain(domain).toList(user.context);
+    if (filter.length) {
+      return orm.silent.searchCount(resModel, filter, {limit: COUNT_LIMIT});
+    }
+  }
+  const {context, views} = target;
   if (!views?.some(([, type]) => type === "list")) return 0;
 
   const searchView = views.find(([, type]) => type === "search");
   const search = new SearchModel(
-    {...env, config: {actionId, viewType: "list"}},
+    {...env, config: {actionId: item.actionID, viewType: "list"}},
     env.services
   );
   await search.load({
     resModel,
     context,
-    domain,
+    domain: target.domain,
     searchViewId: searchView?.[0],
     loadIrFilters: Boolean(searchView),
     display: {
@@ -45,60 +88,82 @@ async function countAction(env, actionId) {
 export const menuBadgeService = {
   dependencies: ["action", "menu", "orm", "user", "view"],
 
-  /** Share one counter per action across all currently mounted badges. */
+  /** Keep counts in this web client only, including when a menu closes. */
   start(env, {menu}) {
-    const enabled = new Set(session.altinkaya_theme?.count_menu_ids);
+    const domains = session.altinkaya_theme?.count_domains || {};
+    const enabled = new Set(Object.keys(domains).map(Number));
     const counts = reactive({});
-    const active = new Map();
+    const cache = new Map();
+    const watched = new Map();
 
     /** Sum enabled submenus even when the parent has its own action. */
-    function actionIds(item) {
+    function leaves(item) {
       if (!enabled.has(item.id)) return [];
       if (item.children.length) {
-        return item.children.flatMap((id) => actionIds(menu.getMenu(id)));
+        return item.children.flatMap((id) => leaves(menu.getMenu(id)));
       }
-      return item.actionModel === "ir.actions.act_window" ? [item.actionID] : [];
+      return item.actionModel === "ir.actions.act_window" || domains[item.id]
+        ? [item]
+        : [];
     }
 
-    /** Poll a list only while a badge needs it and the tab is visible. */
-    function startCounter(id) {
-      const entry = {users: 0, loading: false};
-      active.set(id, entry);
-      const refresh = async () => {
-        if (document.hidden || entry.loading) return;
-        entry.loading = true;
-        try {
-          const count = await countAction(env, id);
-          if (active.get(id) === entry) counts[id] = count;
-        } catch {
-          // Hide unavailable counts without interrupting navigation.
-          if (active.get(id) === entry) delete counts[id];
-        } finally {
-          entry.loading = false;
-        }
-      };
-      refresh();
-      const timer = browser.setInterval(refresh, 60000);
-      document.addEventListener("visibilitychange", refresh);
-      entry.stop = () => {
-        browser.clearInterval(timer);
-        document.removeEventListener("visibilitychange", refresh);
-        active.delete(id);
+    /** Menus that share an action can still have different badge domains. */
+    function key(item) {
+      return domains[item.id] ? `menu:${item.id}` : item.actionID;
+    }
+
+    /** Evict stale counts and only reload visible, subscribed actions. */
+    async function refresh(id, force = false) {
+      const current = cache.get(id);
+      if (!force && current && current.expiresAt > Date.now()) return;
+      if (current) {
+        browser.clearTimeout(current.timer);
+        cache.delete(id);
         delete counts[id];
-      };
-      return entry;
+      }
+      if (!watched.has(id) || document.hidden) return;
+      const item = watched.get(id).item;
+      const entry = {expiresAt: Infinity};
+      cache.set(id, entry);
+      try {
+        const count = await countMenu(env, item, domains[item.id], entry);
+        if (cache.get(id) !== entry) return;
+        counts[id] = count;
+        entry.expiresAt = Date.now() + CACHE_MS;
+      } catch {
+        if (cache.get(id) !== entry) return;
+        delete counts[id];
+        entry.expiresAt = 0;
+      }
+      entry.timer = browser.setTimeout(() => refresh(id, true), CACHE_MS);
     }
 
-    /** Release the counter when its last badge disappears. */
-    function watch(id) {
-      const entry = active.get(id) || startCounter(id);
-      entry.users++;
+    /** Drop all variants of the affected model, including inactive entries. */
+    function invalidate(model) {
+      for (const [id, entry] of [...cache]) {
+        if (!model || entry.model === model) refresh(id, true);
+      }
+    }
+
+    /** Retain a completed count until its original expiration time. */
+    function watch(item) {
+      const id = key(item);
+      if (!watched.has(id)) watched.set(id, {item, users: 0});
+      const watcher = watched.get(id);
+      watcher.users++;
+      refresh(id);
       return () => {
-        if (--entry.users === 0) entry.stop();
+        if (--watcher.users === 0) watched.delete(id);
       };
     }
 
-    return {enabled, counts, actionIds, watch};
+    if (enabled.size) {
+      env.bus.addEventListener("CLEAR-CACHES", () => invalidate());
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) watched.forEach((_, id) => refresh(id));
+      });
+    }
+    return {enabled, counts, leaves, key, watch, invalidate};
   },
 };
 registry.category("services").add("altinkaya_menu_badges", menuBadgeService);
@@ -110,7 +175,7 @@ export class MenuBadge extends Component {
     this.counts = useState(badges.counts);
     useEffect(
       (menu) => {
-        const stop = badges.actionIds(menu).map(badges.watch);
+        const stop = badges.leaves(menu).map(badges.watch);
         return () => stop.forEach((unsubscribe) => unsubscribe());
       },
       () => [this.props.menu]
@@ -125,11 +190,12 @@ export class MenuBadge extends Component {
 
   /** Hide incomplete totals until every contributing list has loaded. */
   get label() {
-    const ids = this.env.services.altinkaya_menu_badges.actionIds(this.props.menu);
+    const badges = this.env.services.altinkaya_menu_badges;
     let total = 0;
-    for (const id of ids) {
-      if (this.counts[id] === undefined) return "";
-      total += this.counts[id];
+    for (const item of badges.leaves(this.props.menu)) {
+      const count = this.counts[badges.key(item)];
+      if (count === undefined) return "";
+      total += count;
     }
     return total >= COUNT_LIMIT ? "99+" : total || "";
   }
