@@ -248,16 +248,22 @@ class TestMoveLineChangeAccount(TransactionCase):
         with self.assertRaisesRegex(UserError, "not balanced"):
             move.line_ids.filtered("debit").write({"name": "Normal edit"})
 
-    def test_change_account_checks_drafts_in_mixed_selection(self):
-        """An unbalanced posted entry cannot exempt other moves from validation."""
+    def test_change_account_keeps_unbalanced_drafts_in_mixed_selection(self):
+        """Account-only changes must neither balance nor post an opening draft."""
         posted = self._unbalanced_entry()
         draft = self._unbalanced_entry()
         draft.button_draft()
         lines = (posted | draft).line_ids.filtered("debit")
-        with self.assertRaises(UserError) as error:
-            self._change_account(lines, self.payable)
-        self.assertIn("not balanced", str(error.exception))
-        self.assertEqual(lines.account_id, self.receivable)
+        self._change_account(lines, self.payable)
+        self.env.invalidate_all()
+        self.assertEqual(lines.account_id, self.payable)
+        self.assertEqual(draft.state, "draft")
+        self.assertEqual(posted.state, "posted")
+        self.assertEqual(len(draft.line_ids), 2)
+        self.assertEqual(sum(draft.line_ids.mapped("debit")), 90.0)
+        self.assertEqual(sum(draft.line_ids.mapped("credit")), 100.0)
+        with self.assertRaisesRegex(UserError, "not balanced"):
+            draft.action_post()
 
     def test_unbalanced_entry_resets_to_draft(self):
         move = self._unbalanced_entry()
