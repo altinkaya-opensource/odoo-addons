@@ -95,5 +95,28 @@ class AccountMoveLineChangeAccount(models.TransientModel):
                     _("Changing the account must preserve the debit and credit totals.")
                 )
             lines -= legacy
+        terms = lines.filtered(
+            lambda line: (
+                line.parent_state == "posted" and line.display_type == "payment_term"
+            )
+        )
+        if terms:
+            self._change_posted_terms(terms)
+            lines -= terms
         if lines:
             lines.write(values)
+
+    def _change_posted_terms(self, terms):
+        """Keep the booked amounts and maturities instead of rebuilding the invoice."""
+        terms = terms.with_context(skip_invoice_sync=True)
+        currency = self.account_id.currency_id
+        converted = terms.filtered(
+            lambda line: line.currency_id != (currency or line.move_id.currency_id)
+        )
+        # Recomputing the move's rate also recomputes amount_currency on every
+        # invoice line, including migrated lines with a zero foreign amount.
+        unchanged = terms.move_id.line_ids - converted
+        with self.env.protecting([terms._fields["amount_currency"]], unchanged):
+            terms.write({"account_id": self.account_id.id})
+            terms.flush_recordset()
+            terms.move_id.flush_recordset()

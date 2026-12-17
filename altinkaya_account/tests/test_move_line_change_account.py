@@ -183,6 +183,30 @@ class TestMoveLineChangeAccount(TransactionCase):
             self._change_account(term_line, self.foreign_receivable)
         self.assertEqual(term_line.account_id, self.receivable)
 
+    def test_account_change_keeps_the_booked_invoice_maturity(self):
+        """A migrated due date can differ from today's payment term calculation."""
+        self.partner.property_account_receivable_id = self.foreign_receivable
+        invoice = self._create_invoice()
+        invoice.invoice_payment_term_id = self.env.ref(
+            "account.account_payment_term_immediate"
+        )
+        invoice.action_post()
+        term = self._term_line(invoice)
+        maturity = self.move_date + timedelta(days=14)
+        term.with_context(skip_invoice_sync=True).write({"date_maturity": maturity})
+        self.env.flush_all()
+        self.assertEqual(term.account_id, self.foreign_receivable)
+        self.assertEqual(term.date_maturity, maturity)
+        amounts = invoice.line_ids.mapped("balance")
+
+        self._change_account(term, self.receivable)
+        self.env.flush_all()
+        self.assertEqual(term.account_id, self.receivable)
+        self.assertEqual(term.currency_id, self.company.currency_id)
+        self.assertEqual(term.amount_currency, term.balance)
+        self.assertEqual(term.date_maturity, maturity)
+        self.assertEqual(invoice.line_ids.mapped("balance"), amounts)
+
     def test_invoice_receivable_moves_to_payable(self):
         invoice = self._create_invoice()
         invoice.action_post()
