@@ -247,6 +247,71 @@ class TestAutoReconcileCurrency(TransactionCase):
         advr_line = self._advr_lines().filtered("reconciled")
         self.assertAlmostEqual(advr_line.amount_currency, -40.0, places=2)
 
+    def test_later_receipts_settle_the_open_devir_without_an_invoice(self):
+        """A partial payment leaves the same reversal open until the final receipt."""
+        invoice = self._create_invoice(1000)
+        self._create_company_currency_payment(48000)
+        self._reconcile_partner()
+        self.assertTrue(invoice.reconciled)
+        lines = self._advr_lines()
+        opened = lines.filtered(lambda line: not line.reconciled)
+        self.assertEqual(opened.amount_residual_currency, 40)
+
+        self._create_company_currency_payment(750)
+        self._reconcile_partner()
+        self.assertAlmostEqual(opened.amount_residual_currency, 25)
+        final = self._create_company_currency_payment(1250)
+        self._reconcile_partner()
+        self.assertTrue(opened.full_reconcile_id)
+        self.assertEqual(opened.full_reconcile_id, final.full_reconcile_id)
+        self.assertEqual(self._advr_lines(), lines)
+        self.assertFalse(
+            self.env["account.auto.reconcile"].reconcile_partner(self.partner)
+        )
+
+    def test_previous_credit_and_receipt_pay_the_next_invoice(self):
+        """An overpayment carried by the manual form is available to automation."""
+        self._manual_devir(self._create_company_currency_payment(40))
+        lines = self._advr_lines()
+        credit = lines.filtered(lambda line: not line.reconciled)
+        self.assertEqual(credit.amount_residual, -40)
+
+        invoice = self._create_invoice(1000, self.company.currency_id)
+        receipt = self._create_company_currency_payment(960)
+        self._reconcile_partner()
+        self.assertTrue(credit.full_reconcile_id)
+        self.assertEqual(credit.full_reconcile_id, invoice.full_reconcile_id)
+        self.assertEqual(credit.full_reconcile_id, receipt.full_reconcile_id)
+        self.assertEqual(self._advr_lines(), lines)
+
+    def test_payment_surplus_settles_the_matching_devir(self):
+        """An exact residual match takes precedence over an older, smaller line."""
+        currency = self.company.currency_id
+        older = self._create_invoice(10, currency, maturity="2026-10-18")
+        newer = self._create_invoice(40, currency, maturity="2026-10-25")
+        self._manual_devir(older + newer)
+        opened = self._advr_lines().filtered(lambda line: not line.reconciled)
+        first, second = opened.sorted("date_maturity")
+        invoice = self._create_invoice(100, currency)
+        payment = self._create_company_currency_payment(140)
+        self._reconcile_partner()
+        self.assertEqual(first.amount_residual, 10)
+        self.assertTrue(second.full_reconcile_id)
+        self.assertEqual(second.full_reconcile_id, payment.full_reconcile_id)
+        self.assertEqual(second.full_reconcile_id, invoice.full_reconcile_id)
+
+    def test_unmatched_closing_entry_is_not_a_payment(self):
+        """Undoing the original match must not turn its closing line into cash."""
+        invoice = self._create_invoice(40, self.company.currency_id)
+        self._manual_devir(invoice)
+        lines = self._advr_lines()
+        invoice.remove_move_reconcile()
+        self.assertFalse(lines.filtered("reconciled"))
+
+        self._reconcile_partner()
+        self.assertFalse((invoice + lines).matched_credit_ids)
+        self.assertEqual(self._advr_lines(), lines)
+
     def test_small_payment_does_not_cover_several_invoices(self):
         """1850 buys 37 XAR: it cannot cover invoices of 1000 and 800 XAR."""
         invoice_line = self._create_invoice(1000.0)

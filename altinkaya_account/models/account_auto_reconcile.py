@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 import logging
+from collections import defaultdict
 
 from odoo import Command, fields, models
 
@@ -33,27 +34,33 @@ class AccountAutoReconcile(models.AbstractModel):
     # ==========================================
 
     def _get_payment_lines_domain(self, move, pay_term_account_ids):
-        """Build domain to find matching payment lines for an invoice."""
+        """Find invoice counterparts, or remaining payments for the ADVR pass."""
         domain = [
             ("account_id", "in", pay_term_account_ids),
             ("parent_state", "=", "posted"),
-            ("partner_id", "=", move.commercial_partner_id.id),
             ("reconciled", "=", False),
-            ("journal_id.code", "not in", CURRENCY_DIFF_JOURNALS + ("ADVR",)),
-            ("id", "not in", move.line_ids.ids),
+            ("journal_id.code", "not in", CURRENCY_DIFF_JOURNALS),
             ("date", ">=", RECONCILE_FROM_DATE),
             "|",
             ("amount_residual", "!=", 0.0),
             ("amount_residual_currency", "!=", 0.0),
         ]
 
-        # Payments have opposite balance direction
-        if move.is_inbound():  # Customer invoice/refund
-            domain.append(("balance", "<", 0.0))
-        else:  # Supplier invoice/refund
-            domain.append(("balance", ">", 0.0))
+        if not move:
+            return domain + [
+                ("move_id.move_type", "=", "entry"),
+                ("journal_id.code", "!=", "ADVR"),
+            ]
 
-        return domain
+        # Only the reversal brings an open balance into the next reconciliation.
+        return domain + [
+            ("partner_id", "=", move.commercial_partner_id.id),
+            ("id", "not in", move.line_ids.ids),
+            ("balance", "<" if move.is_inbound() else ">", 0.0),
+            "|",
+            ("journal_id.code", "!=", "ADVR"),
+            ("move_id.reversed_entry_id", "!=", False),
+        ]
 
     def _get_payment_amount(self, payment_line, move):
         """Open amount of a payment line in the currency of the invoice.
@@ -469,35 +476,105 @@ class AccountAutoReconcile(models.AbstractModel):
         return False
 
     # ==========================================
-    # PUBLIC METHOD FOR WIZARD
+    # OPEN CARRY-FORWARDS
+    # ==========================================
+
+    def _get_open_advr_lines(self, partner):
+        """Select previous reversals by line partner, also for manual entries."""
+        domain = [
+            ("journal_id.code", "=", "ADVR"),
+            ("move_id.reversed_entry_id", "!=", False),
+            ("account_type", "in", ("asset_receivable", "liability_payable")),
+            ("parent_state", "=", "posted"),
+            ("reconciled", "=", False),
+            ("date", ">=", RECONCILE_FROM_DATE),
+            ("partner_id", "=", partner.id) if partner else ("partner_id", "!=", False),
+        ]
+        return self.env["account.move.line"].search(domain, order="date, id")
+
+    def _reconcile_advr_payments(self, carried):
+        """Apply leftover payments without creating another carry-forward."""
+        carried = carried.filtered(lambda line: not line.reconciled)
+        if not carried:
+            return False
+
+        # Use the same payment exclusions as invoices, including marketplace fees.
+        domain = self._get_payment_lines_domain(False, carried.account_id.ids)
+        payments = self.env["account.move.line"].search(
+            domain + [("partner_id", "in", carried.partner_id.ids)],
+            order="date, id",
+        )
+        payment_groups = defaultdict(list)
+        for line in payments:
+            key = (line.partner_id, line.account_id, line.balance < 0)
+            payment_groups[key].append(line.id)
+        carry_groups = defaultdict(list)
+        for line in carried:
+            key = (line.partner_id, line.account_id, line.balance > 0)
+            if key in payment_groups:
+                carry_groups[key].append(line.id)
+
+        reconciled = False
+        for key, ids in carry_groups.items():
+            try:
+                with self.env.cr.savepoint():
+                    self._match_advr_payments(
+                        carried.browse(ids), payments.browse(payment_groups[key])
+                    )
+                reconciled = True
+            except Exception:
+                _logger.exception("Could not reconcile ADVR lines %s", ids)
+        return reconciled
+
+    def _match_advr_payments(self, carried, payments):
+        """Prefer exact amounts, then let Odoo allocate the rest by maturity."""
+        for line in carried:
+            for payment in payments:
+                if payment.reconciled:
+                    continue
+                amount = self._get_payment_amount(payment, line)
+                if line.currency_id.is_zero(
+                    abs(line.amount_residual_currency) - amount
+                ):
+                    (line + payment).reconcile()
+                    break
+
+        carried = carried.filtered(lambda line: not line.reconciled)
+        payments = payments.filtered(lambda line: not line.reconciled)
+        if carried and payments:
+            (carried + payments).reconcile()
+
+    # ==========================================
+    # WIZARD AND CRON
     # ==========================================
 
     def reconcile_partner(self, partner):
-        """Reconcile all lines for a specific partner using invoice-centric approach.
+        """Reconcile open invoices and carry-forwards for one commercial partner."""
+        partner.ensure_one()
+        return self._reconcile_open_items(partner)
 
-        This method is called by the wizard to reconcile a single partner.
+    def _cron_try_auto_reconcile_move_lines(self):
+        """Run the same reconciliation for all partners."""
+        self._reconcile_open_items()
 
-        Args:
-            partner: res.partner record (commercial partner)
-
-        Returns:
-            bool: True if any reconciliation was made
-        """
-        invoices = self.env["account.move"].search(
-            [
-                ("state", "=", "posted"),
-                (
-                    "move_type",
-                    "in",
-                    ["out_invoice", "out_refund", "in_invoice", "in_refund"],
-                ),
-                ("payment_state", "in", ("not_paid", "partial")),
-                ("journal_id.code", "not in", CURRENCY_DIFF_JOURNALS),
-                ("date", ">=", RECONCILE_FROM_DATE),
-                ("commercial_partner_id", "=", partner.id),
-            ],
-            order="invoice_date asc",
-        )
+    def _reconcile_open_items(self, partner=None):
+        """Process invoices first, then apply remaining payments to prior ADVRs."""
+        carried = self._get_open_advr_lines(partner)
+        domain = [
+            ("state", "=", "posted"),
+            (
+                "move_type",
+                "in",
+                ("out_invoice", "out_refund", "in_invoice", "in_refund"),
+            ),
+            ("payment_state", "in", ("not_paid", "partial")),
+            ("journal_id.code", "not in", CURRENCY_DIFF_JOURNALS),
+            ("date", ">=", RECONCILE_FROM_DATE),
+        ]
+        if partner:
+            domain.append(("commercial_partner_id", "=", partner.id))
+        invoices = self.env["account.move"].search(domain, order="invoice_date asc")
+        _logger.info("Auto-reconcile: Processing %d invoices", len(invoices))
 
         reconciled_any = False
         for move in invoices:
@@ -511,69 +588,11 @@ class AccountAutoReconcile(models.AbstractModel):
             if not pay_term_lines:
                 continue
 
-            # Scenario 1: Exact match (1:1)
-            if self._try_exact_match_reconcile(move, pay_term_lines):
-                reconciled_any = True
-                continue
-
-            # Scenario 2: Many payments to one invoice (N:1)
-            if self._try_many_payments_to_one_invoice(move, pay_term_lines):
-                reconciled_any = True
-                continue
-
-            # Scenario 3: One payment to many invoices (1:N)
-            if self._try_one_payment_to_many_invoices(move, pay_term_lines):
+            if (
+                self._try_exact_match_reconcile(move, pay_term_lines)
+                or self._try_many_payments_to_one_invoice(move, pay_term_lines)
+                or self._try_one_payment_to_many_invoices(move, pay_term_lines)
+            ):
                 reconciled_any = True
 
-        return reconciled_any
-
-    # ==========================================
-    # MAIN CRON METHOD
-    # ==========================================
-
-    def _cron_try_auto_reconcile_move_lines(self):
-        """Invoice-centric auto-reconcile.
-
-        For each unpaid invoice:
-        1. Try exact match (1:1) - ADVR for diff under 1 unit
-        2. Try many payments to one invoice (N:1) - ADVR for shortfall
-        3. Try one payment to many invoices (1:N) - 90% threshold + ADVR
-        """
-        invoices = self.env["account.move"].search(
-            [
-                ("state", "=", "posted"),
-                (
-                    "move_type",
-                    "in",
-                    ["out_invoice", "out_refund", "in_invoice", "in_refund"],
-                ),
-                ("payment_state", "in", ("not_paid", "partial")),
-                ("journal_id.code", "not in", CURRENCY_DIFF_JOURNALS),
-                ("date", ">=", RECONCILE_FROM_DATE),
-            ],
-            order="invoice_date asc",
-        )
-
-        _logger.info("Auto-reconcile: Processing %d invoices", len(invoices))
-
-        for move in invoices:
-            pay_term_lines = move.line_ids.filtered(
-                lambda line: (
-                    line.account_id.account_type
-                    in ("asset_receivable", "liability_payable")
-                    and not line.reconciled
-                )
-            )
-            if not pay_term_lines:
-                continue
-
-            # Scenario 1: Exact match (1:1)
-            if self._try_exact_match_reconcile(move, pay_term_lines):
-                continue
-
-            # Scenario 2: Many payments to one invoice (N:1)
-            if self._try_many_payments_to_one_invoice(move, pay_term_lines):
-                continue
-
-            # Scenario 3: One payment to many invoices (1:N)
-            self._try_one_payment_to_many_invoices(move, pay_term_lines)
+        return self._reconcile_advr_payments(carried) or reconciled_any
