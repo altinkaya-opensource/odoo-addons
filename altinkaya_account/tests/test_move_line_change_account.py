@@ -1,14 +1,15 @@
 from datetime import date, timedelta
 
 from odoo import Command
-from odoo.exceptions import UserError
-from odoo.tests import TransactionCase, tagged
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import TransactionCase, new_test_user, tagged
 
 
 @tagged("post_install", "-at_install")
 class TestMoveLineChangeAccount(TransactionCase):
     def setUp(self):
         super().setUp()
+        self.env = self.env(context=dict(self.env.context, lang="en_US"))
         self.company = self.env.company
         self.move_date = date(2026, 1, 31)
         self.foreign_currency = self.env["res.currency"].create(
@@ -108,6 +109,38 @@ class TestMoveLineChangeAccount(TransactionCase):
         self.assertEqual(line.balance, 100.0)
         self.assertAlmostEqual(line.amount_currency, 5.0)
 
+    def test_only_settings_users_can_change_accounts_with_the_wizard(self):
+        """Bookkeepers cannot open or execute the wizard without Settings."""
+        accountant = new_test_user(
+            self.env,
+            login="Test-Bookkeeper-01",
+            groups="account.group_account_user",
+        )
+        admin = new_test_user(
+            self.env,
+            login="Test-Settings-01",
+            groups="account.group_account_user,base.group_system",
+        )
+        action = self.env.ref(
+            "altinkaya_account.action_account_move_line_change_account"
+        )
+        self.assertEqual(action.groups_id, self.env.ref("base.group_system"))
+        line = self._post_entry(self.receivable, self.bank_account).line_ids.filtered(
+            "debit"
+        )
+        model = self.env["account.move.line.change.account"].with_context(
+            active_ids=line.ids
+        )
+        values = {"account_id": self.payable.id}
+        with self.assertRaises(AccessError):
+            model.with_user(accountant).create(values)
+        wizard = model.with_user(admin).create(values)
+        with self.assertRaises(AccessError):
+            wizard.with_user(accountant).action_change_account()
+        self.assertEqual(line.account_id, self.receivable)
+        wizard.action_change_account()
+        self.assertEqual(line.account_id, self.payable)
+
     def test_reconciled_line_is_refused(self):
         invoice_entry = self._post_entry(self.receivable, self.bank_account)
         payment_entry = self._post_entry(self.bank_account, self.receivable)
@@ -150,6 +183,30 @@ class TestMoveLineChangeAccount(TransactionCase):
             self._change_account(term_line, self.foreign_receivable)
         self.assertEqual(term_line.account_id, self.receivable)
 
+    def test_account_change_keeps_the_booked_invoice_maturity(self):
+        """A migrated due date can differ from today's payment term calculation."""
+        self.partner.property_account_receivable_id = self.foreign_receivable
+        invoice = self._create_invoice()
+        invoice.invoice_payment_term_id = self.env.ref(
+            "account.account_payment_term_immediate"
+        )
+        invoice.action_post()
+        term = self._term_line(invoice)
+        maturity = self.move_date + timedelta(days=14)
+        term.with_context(skip_invoice_sync=True).write({"date_maturity": maturity})
+        self.env.flush_all()
+        self.assertEqual(term.account_id, self.foreign_receivable)
+        self.assertEqual(term.date_maturity, maturity)
+        amounts = invoice.line_ids.mapped("balance")
+
+        self._change_account(term, self.receivable)
+        self.env.flush_all()
+        self.assertEqual(term.account_id, self.receivable)
+        self.assertEqual(term.currency_id, self.company.currency_id)
+        self.assertEqual(term.amount_currency, term.balance)
+        self.assertEqual(term.date_maturity, maturity)
+        self.assertEqual(invoice.line_ids.mapped("balance"), amounts)
+
     def test_invoice_receivable_moves_to_payable(self):
         invoice = self._create_invoice()
         invoice.action_post()
@@ -165,15 +222,45 @@ class TestMoveLineChangeAccount(TransactionCase):
         self.assertEqual(term_line.account_id, self.payable)
         self.assertEqual(invoice.amount_residual, residual)
 
-    def test_unbalanced_entry_resets_to_draft(self):
+    def _unbalanced_entry(self):
+        """Reproduce a posted opening entry migrated from Odoo 12."""
         move = self._post_entry(self.receivable, self.bank_account)
-        # Entries migrated from Odoo 12 can be posted while unbalanced.
-        self.env.cr.execute(
-            "UPDATE account_move_line SET debit = 90, balance = 90, "
-            "amount_currency = 90 WHERE id = %s",
-            [move.line_ids.filtered("debit").id],
+        move.line_ids.filtered("debit").with_context(check_move_validity=False).write(
+            {"debit": 90.0}
         )
-        self.env.invalidate_all()
+        self.assertEqual(sum(move.line_ids.mapped("balance")), -10.0)
+        return move
+
+    def test_change_account_preserves_unbalanced_entry_in_mixed_selection(self):
+        """An old imbalance must not block the entire journal item selection."""
+        move = self._unbalanced_entry()
+        invoice = self._create_invoice()
+        invoice.action_post()
+        lines = move.line_ids.filtered("debit") | self._term_line(invoice)
+        self._change_account(lines, self.payable)
+
+        self.env.flush_all()
+        self.assertEqual(lines.account_id, self.payable)
+        self.assertEqual(move.state, "posted")
+        self.assertEqual(sum(move.line_ids.mapped("debit")), 90.0)
+        self.assertEqual(sum(move.line_ids.mapped("credit")), 100.0)
+        self.assertEqual(sum(invoice.line_ids.mapped("balance")), 0.0)
+        with self.assertRaisesRegex(UserError, "not balanced"):
+            move.line_ids.filtered("debit").write({"name": "Normal edit"})
+
+    def test_change_account_checks_drafts_in_mixed_selection(self):
+        """An unbalanced posted entry cannot exempt other moves from validation."""
+        posted = self._unbalanced_entry()
+        draft = self._unbalanced_entry()
+        draft.button_draft()
+        lines = (posted | draft).line_ids.filtered("debit")
+        with self.assertRaises(UserError) as error:
+            self._change_account(lines, self.payable)
+        self.assertIn("not balanced", str(error.exception))
+        self.assertEqual(lines.account_id, self.receivable)
+
+    def test_unbalanced_entry_resets_to_draft(self):
+        move = self._unbalanced_entry()
 
         move.button_draft()
         self.env.flush_all()
