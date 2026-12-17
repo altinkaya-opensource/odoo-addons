@@ -21,15 +21,17 @@ class AccountMoveLineChangeAccount(models.TransientModel):
     )
 
     def action_change_account(self):
-        """Move the selected journal items to the new account in one write.
+        """Move the selected journal items to the new account atomically.
 
         The write runs the checks Odoo applies to posted entries (lock dates,
         reconciliation, hashed entries, allowed journals) and recomputes the
         line currency from the new account, so the change is all or nothing.
-        Only the check that ties account types to invoice types is skipped, so
-        a receivable can be moved to a payable account and back.
+        A receivable can be moved to a payable account and back. Posted journal
+        entries migrated out of balance must keep their original totals.
         """
         self.ensure_one()
+        self.check_access_rights("write")
+        self.check_access_rule("write")
         # Items already on the new account are left as they are.
         lines = self.line_ids.filtered(lambda line: line.account_id != self.account_id)
         reconciled = lines.filtered(
@@ -65,7 +67,56 @@ class AccountMoveLineChangeAccount(models.TransientModel):
                     moves="\n".join(mismatched.move_id.mapped("name")),
                 )
             )
-        lines.with_context(skip_payable_receivable_check=True).write(
-            {"account_id": self.account_id.id}
+        self._change_line_accounts(
+            lines.with_context(skip_payable_receivable_check=True)
         )
         return {"type": "ir.actions.act_window_close"}
+
+    def _change_line_accounts(self, lines):
+        """Isolate already unbalanced entries from invoices and other selected moves."""
+        entries = lines.move_id.filtered(
+            lambda move: move.state == "posted" and move.move_type == "entry"
+        )
+        before = entries._get_unbalanced_moves({"records": entries})
+        values = {"account_id": self.account_id.id}
+        if before:
+            move_ids = {row[0] for row in before}
+            legacy = lines.filtered(
+                lambda line: line.move_id.id in move_ids
+            ).with_context(check_move_validity=False)
+            legacy.write(values)
+            # A currency recompute can write the move again at transaction flush.
+            # Finish it here, before comparing the original debit and credit totals.
+            legacy.flush_recordset()
+            legacy.move_id.flush_recordset()
+            after = legacy.move_id._get_unbalanced_moves({"records": legacy.move_id})
+            if set(before) != set(after):
+                raise UserError(
+                    _("Changing the account must preserve the debit and credit totals.")
+                )
+            lines -= legacy
+        terms = lines.filtered(
+            lambda line: (
+                line.parent_state == "posted" and line.display_type == "payment_term"
+            )
+        )
+        if terms:
+            self._change_posted_terms(terms)
+            lines -= terms
+        if lines:
+            lines.write(values)
+
+    def _change_posted_terms(self, terms):
+        """Keep the booked amounts and maturities instead of rebuilding the invoice."""
+        terms = terms.with_context(skip_invoice_sync=True)
+        currency = self.account_id.currency_id
+        converted = terms.filtered(
+            lambda line: line.currency_id != (currency or line.move_id.currency_id)
+        )
+        # Recomputing the move's rate also recomputes amount_currency on every
+        # invoice line, including migrated lines with a zero foreign amount.
+        unchanged = terms.move_id.line_ids - converted
+        with self.env.protecting([terms._fields["amount_currency"]], unchanged):
+            terms.write({"account_id": self.account_id.id})
+            terms.flush_recordset()
+            terms.move_id.flush_recordset()

@@ -353,6 +353,12 @@ msgid "Changesets"
 msgstr "Değişiklikler"
 
 #. module: altinkaya_account
+#. odoo-python
+#: code:addons/altinkaya_account/wizards/account_move_line_change_account.py:0
+msgid "Changing the account must preserve the debit and credit totals."
+msgstr "Hesap değişikliği borç ve alacak toplamlarını değiştirmemelidir."
+
+#. module: altinkaya_account
 #: model:ir.model,name:altinkaya_account.model_change_partner_accounts_usd
 msgid "Changing partner accounts to USD Wizard"
 msgstr "İş Ortağı Hesaplarını USD'ye Değiştirme Sihirbazı"
