@@ -26,8 +26,8 @@ class AccountMoveLineChangeAccount(models.TransientModel):
         The write runs the checks Odoo applies to posted entries (lock dates,
         reconciliation, hashed entries, allowed journals) and recomputes the
         line currency from the new account, so the change is all or nothing.
-        A receivable can be moved to a payable account and back. Posted journal
-        entries migrated out of balance must keep their original totals.
+        A receivable can be moved to a payable account and back. Draft and
+        posted entries migrated out of balance must keep their original totals.
         """
         self.ensure_one()
         self.check_access_rights("write")
@@ -75,7 +75,7 @@ class AccountMoveLineChangeAccount(models.TransientModel):
     def _change_line_accounts(self, lines):
         """Isolate already unbalanced entries from invoices and other selected moves."""
         entries = lines.move_id.filtered(
-            lambda move: move.state == "posted" and move.move_type == "entry"
+            lambda move: move.move_type == "entry" and move.state in ("draft", "posted")
         )
         before = entries._get_unbalanced_moves({"records": entries})
         values = {"account_id": self.account_id.id}
@@ -83,7 +83,7 @@ class AccountMoveLineChangeAccount(models.TransientModel):
             move_ids = {row[0] for row in before}
             legacy = lines.filtered(
                 lambda line: line.move_id.id in move_ids
-            ).with_context(check_move_validity=False)
+            ).with_context(check_move_validity=False, skip_invoice_sync=True)
             legacy.write(values)
             # A currency recompute can write the move again at transaction flush.
             # Finish it here, before comparing the original debit and credit totals.
