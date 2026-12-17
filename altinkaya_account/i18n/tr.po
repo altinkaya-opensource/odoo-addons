@@ -131,7 +131,7 @@ msgid ""
 "Summary:\n"
 "- Phase 1: %(phase1)d partials unlinked\n"
 "- Phase 2: %(phase2)d orphan KRFRK moves deleted\n"
-"- Phase 3: %(phase3)d partners reconciled (with ADVR)\n"
+"- Phase 3: %(phase3)d partners reconciled\n"
 "\n"
 "Please run calc_difference_invoice() for affected partners."
 msgstr ""
@@ -140,7 +140,7 @@ msgstr ""
 "Özet:\n"
 "- Aşama 1: %(phase1)d kısmi uzlaşma bağlantısı kaldırıldı\n"
 "- Aşama 2: %(phase2)d yetim KRFRK kaydı silindi\n"
-"- Aşama 3: %(phase3)d iş ortağı uzlaştırıldı (ADVR ile)\n"
+"- Aşama 3: %(phase3)d iş ortağı uzlaştırıldı\n"
 "\n"
 "Lütfen etkilenen iş ortakları için calc_difference_invoice() çalıştırın."
 
@@ -1501,8 +1501,8 @@ msgstr "Aşama 3: Uzlaştırıldı"
 #. odoo-python
 #: code:addons/altinkaya_account/wizards/currency_reconcile_fix_wizard.py:0
 #, python-format
-msgid "Phase 3: Reconciled with ADVR (force mode)"
-msgstr "Aşama 3: ADVR ile uzlaştırıldı (zorla mod)"
+msgid "Phase 3: Automatic reconciliation complete"
+msgstr "Aşama 3: Otomatik uzlaştırma tamamlandı"
 
 #. module: altinkaya_account
 #: model:ir.model.fields.selection,name:altinkaya_account.selection__currency_reconcile_fix_log__phase__phase4

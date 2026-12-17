@@ -74,6 +74,8 @@ class TestTrendyolSettlement(TrendyolTestCase):
         )
         customer = self.env["res.partner"].search(
             [
+                ("parent_id", "=", False),
+                ("property_account_receivable_id.currency_id", "=", False),
                 ("state_id", "!=", False),
                 ("country_id", "!=", False),
                 ("street", "!=", False),
@@ -110,10 +112,16 @@ class TestTrendyolSettlement(TrendyolTestCase):
             }
         )
         sale_line = sale.order_line
+        # The payout fixture needs a posted invoice without external delivery.
+        billing_point = self.env["account.billing.point"].create(
+            {"name": "Trendyol payout test", "company_id": self.env.company.id}
+        )
         invoice = self.env["account.move"].create(
             {
                 "move_type": "out_invoice",
+                "billing_point_id": billing_point.id,
                 "partner_id": customer.id,
+                "currency_id": self.env.company.currency_id.id,
                 "invoice_line_ids": [
                     (
                         0,
