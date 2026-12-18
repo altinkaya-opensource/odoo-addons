@@ -109,6 +109,94 @@ class TestExternalLabel(TransactionCase):
             self.assertNotIn(marker, payload)
         self.assertIn(b"^P1\nE", payload)
 
+    def test_printer_preferences_and_wizard_destination(self):
+        office = self.printers[0].copy({"type": False, "system_name": "office"})
+        candidates = office | self.printers
+        fields = self.admin.fields_get(
+            ["printing_printer_id", "context_def_label_printer"]
+        )
+        for field, expected in (
+            ("printing_printer_id", office),
+            ("context_def_label_printer", self.printers),
+        ):
+            self.assertEqual(
+                candidates.filtered_domain(fields[field]["domain"]), expected
+            )
+
+        wizard_model = (
+            self.env["print.pack.barcode.wiz"]
+            .with_user(self.warehouse_user)
+            .with_context(active_model="product.product", active_id=self.products[0].id)
+        )
+        wizard = wizard_model.create({})
+        self.assertEqual(wizard.label_printer_id, self.printers[0])
+        self.assertEqual(wizard.printer_type, "GODEX")
+        wizard.label_printer_id = self.printers[1]
+        wizard.print_label()
+        self.assertEqual(self.send_to_printer.call_args.args[0], self.printers[1])
+        self.assertIn(
+            b"AT,24,12,55,57", self.send_to_printer.call_args.kwargs["content"]
+        )
+        self.assertEqual(
+            self.warehouse_user.context_def_label_printer, self.printers[0]
+        )
+
+        self.warehouse_user.context_def_label_printer = False
+        wizard = wizard_model.create({})
+        self.assertFalse(wizard.label_printer_id)
+        for invalid in (False, office):
+            wizard.label_printer_id = invalid
+            with self.assertRaises(UserError):
+                wizard.print_label()
+        wizard.label_printer_id = self.printers[0]
+        wizard.print_label()
+        self.assertEqual(self.send_to_printer.call_args.args[0], self.printers[0])
+        self.printers[0].active = False
+        with self.assertRaises(UserError):
+            wizard.print_label()
+        self.assertEqual(self.send_to_printer.call_count, 2)
+
+    def test_printer_barcodes_use_destination_stock_and_resolution(self):
+        report = self.env.ref("product_label_print.action_report_printer_label")
+        self.assertEqual(report.binding_model_id.model, "printing.printer")
+        office = self.printers[0].copy(
+            {"name": "Office^~Queue", "type": False, "system_name": "office"}
+        )
+        records = office | self.printers
+        self.env.user.printing_printer_id = office
+        for target, right in zip(
+            self.printers, (b"W499,136,", b"W752,204,"), strict=True
+        ):
+            self.env.user.context_def_label_printer = target
+            for count, two_columns, rows in (
+                (1, True, 1),
+                (2, True, 1),
+                (3, True, 2),
+                (3, False, 3),
+            ):
+                with self.subTest(
+                    target=target.name, count=count, two_columns=two_columns
+                ):
+                    target.printer_label_two_columns = two_columns
+                    report.print_document(records[:count].ids)
+                    printer, sent_report, payload = self.send_to_printer.call_args.args
+                    self.assertEqual(printer, target)
+                    self.assertEqual(sent_report, report)
+                    self.assertIn(b"Office Queue", payload)
+                    self.assertEqual(payload.count(b"^P1\nE"), rows)
+                    self.assertEqual(payload.count(right), count - rows)
+                    self.assertIn(b"^W104" if rows < count else b"^W50", payload)
+                    for record in records[:count]:
+                        url = self.env["gs1.digital.link"].build_printer_link(record.id)
+                        self.assertEqual(payload.count(url.encode() + b"\n"), 1)
+
+    def test_printer_barcodes_never_fall_back_to_office_printer(self):
+        report = self.env.ref("product_label_print.action_report_printer_label")
+        self.env.user.context_def_label_printer = False
+        with self.assertRaises(UserError):
+            report.behaviour()
+        self.send_to_printer.assert_not_called()
+
     def test_report_destination_controls_resolution_for_all_users(self):
         """Personal printer preferences must not change a fixed printer's output."""
         for report in self.reports:

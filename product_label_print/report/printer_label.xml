@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="action_report_printer_label" model="ir.actions.report">
+        <field name="name">Printer Barcode (GODEX)</field>
+        <field name="model">printing.printer</field>
+        <field name="report_type">qweb-text</field>
+        <field name="report_name">product_label_print.report_printer_label</field>
+        <field
+            name="binding_model_id"
+            ref="base_report_to_printer.model_printing_printer"
+        />
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_printer_label">
+        <t t-translation="off">
+            <t t-set="target" t-value="docs.env.user.context_def_label_printer" />
+            <t t-set="high" t-value="target.type == 'GODEX300'" />
+            <t t-set="s" t-value="1.5 if high else 1" />
+            <t
+            t-set="columns"
+            t-value="2 if len(docs) > 1 and target.printer_label_two_columns else 1"
+        />
+^Q50,3
+^W<t t-out="104 if columns == 2 else 50" />
+^H10
+^S5
+^AT
+^C1
+^R0
+~Q+0
+^O0
+^D0
+^E15
+~R255
+^XSET,ROTATION,0
+<t t-foreach="range(0, len(docs), columns)" t-as="start">
+^L
+<t t-foreach="docs[start:start + columns]" t-as="printer">
+<t t-set="x" t-value="printer_index * (626 if high else 415)" />
+<t t-foreach="printer._printer_label_lines()" t-as="line">
+AT,<t t-out="x + int(12 * s)" />,<t t-out="int((10 + 36 * line_index) * s)" />,<t
+            t-out="int(30 * s)"
+        />,<t t-out="int(32 * s)" />,0,0E,0,0,<t t-out="Markup(line)" />
+</t>
+<t
+            t-set="url"
+            t-value="printer.env['gs1.digital.link'].build_printer_link(printer.id)"
+        />
+W<t t-out="x + int(84 * s)" />,<t t-out="int(136 * s)" />,3,2,Q,8,<t
+            t-out="10 if high else 7"
+        />,<t t-out="len(url)" />,0
+<t t-out="Markup(url)" />
+</t>
+^P1
+E
+</t><t t-out="'\n'" />
+        </t>
+    </template>
+</odoo>

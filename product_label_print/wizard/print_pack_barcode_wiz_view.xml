@@ -17,6 +17,11 @@
                                 widget="radio"
                                 options="{'horizontal': true}"
                             />
+                            <field
+                                name="label_printer_id"
+                                options="{'no_create': True, 'no_open': True}"
+                                required="1"
+                            />
                             <field name="single_label_product_id" />
                             <field
                                 name="single_label_lot_ids"

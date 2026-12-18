@@ -36,18 +36,23 @@ class TestLabelUom(TransactionCase):
                 "single_label_label_to_print": 2,
             }
         )
+        server = self.env["printing.server"].create({"name": "Label UOM Server"})
+        wizard.label_printer_id = self.env["printing.printer"].create(
+            {
+                "name": "Label UOM",
+                "server_id": server.id,
+                "system_name": "label_uom",
+                "type": "GODEX",
+            }
+        )
         wizard.generate_labels()
         label = wizard.single_label_id
         self.assertEqual(label.uom_name, dozen.name)
         self.assertEqual(label.pieces_in_pack, 1.5)
         self.assertIn("30=18", label.gs1_url)
-        with (
-            patch.object(type(wizard), "_compute_user_printer_type"),
-            patch.object(
-                type(self.env["printing.server"]), "_open_connection", return_value=None
-            ),
+        with patch.object(
+            type(self.env["printing.server"]), "_open_connection", return_value=None
         ):
-            wizard.printer_type = "GODEX"
             payload = (
                 self.env["ir.actions.report"]
                 .with_context(

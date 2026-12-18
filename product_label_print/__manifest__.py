@@ -22,6 +22,7 @@
         "views/stock_picking_view.xml",
         "views/printer.xml",
         "report/label_reports.xml",
+        "report/printer_label.xml",
         "report/external_label.xml",
         "report/molding_label.xml",
         "report/reports.xml",
