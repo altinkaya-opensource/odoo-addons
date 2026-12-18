@@ -249,15 +249,11 @@ class TestHepsiburadaCommission(HepsiburadaCommon):
         self.assertFalse(row.commission_payment_id.is_reconciled)
 
     def test_generic_reconciliation_excludes_hb_commission_payments(self):
-        bill = self._invoice()
+        self._invoice()
         row = self._row(number=".")
         row._reconcile()
-        account_ids = bill.line_ids.filtered(
-            lambda line: line.account_type == "liability_payable"
-        ).account_id.ids
-        domain = self.env["account.auto.reconcile"]._get_payment_lines_domain(
-            bill, account_ids
-        )
+        domain = self.env["account.auto.reconcile"]._get_open_line_domain()
+        domain.append(("id", "in", row.commission_payment_id.move_id.line_ids.ids))
         self.assertIn(("payment_id.is_hepsiburada_commission", "=", False), domain)
         self.assertFalse(
             self.env["account.move.line"].search(domain)

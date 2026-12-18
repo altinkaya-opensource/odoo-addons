@@ -9,7 +9,6 @@ _logger = logging.getLogger(__name__)
 
 BATCH_SIZE = 100
 MIGRATION_DATE = "2022-01-01"
-CURRENCY_DIFF_JOURNALS = ("KRDGR", "KRFRK", "KFARK")
 
 
 class CurrencyReconcileFixWizard(models.TransientModel):
@@ -157,27 +156,7 @@ class CurrencyReconcileFixWizard(models.TransientModel):
 
             wizard.exchange_moves_count = cascade_exchange_moves + orphan_krfrk_count
 
-            # Lines to reconcile from migration date
-            base_params = (wizard.reconcile_from_date, CURRENCY_DIFF_JOURNALS)
-            if wizard.partner_id:
-                base_params = base_params + (commercial_partner_id,)
-            self.env.cr.execute(
-                f"""
-                SELECT COUNT(*)
-                FROM account_move_line aml
-                JOIN account_account aa ON aa.id = aml.account_id
-                JOIN account_move am ON am.id = aml.move_id
-                JOIN account_journal aj ON aj.id = aml.journal_id
-                WHERE aa.account_type IN ('asset_receivable', 'liability_payable')
-                AND aml.reconciled = FALSE
-                AND am.state = 'posted'
-                AND aml.date >= %s
-                AND aj.code NOT IN %s
-                {"AND aml.partner_id = %s" if wizard.partner_id else ""}
-                """,
-                base_params,
-            )
-            wizard.lines_to_reconcile_count = self.env.cr.fetchone()[0]
+            wizard.lines_to_reconcile_count = len(wizard._open_reconciliation_lines())
 
             # Protected partials (linked to KFARK)
             self.env.cr.execute(
@@ -383,9 +362,8 @@ class CurrencyReconcileFixWizard(models.TransientModel):
     def _unlink_orphan_advr_moves(self, partner_filter, params):
         """Unlink orphaned ADVR moves without full_reconcile_id.
 
-        ADVR moves should always result in full reconciliation.
-        If an ADVR move's receivable/payable line doesn't have a full_reconcile_id,
-        it means the reconciliation failed and the move should be deleted.
+        An open reversal is an expected receivable or payable. Preserve both
+        sides of the carry-forward, including partially settled reversals.
 
         Returns the count of deleted moves.
         """
@@ -410,6 +388,11 @@ class CurrencyReconcileFixWizard(models.TransientModel):
             WHERE am.journal_id = %s
             AND am.state = 'posted'
             AND am.create_date >= '2025-11-01'
+            AND am.reversed_entry_id IS NULL
+            AND NOT EXISTS (
+                SELECT 1 FROM account_move reversal
+                WHERE reversal.reversed_entry_id = am.id
+            )
             AND aa.account_type IN ('asset_receivable', 'liability_payable')
             AND aml.full_reconcile_id IS NULL
             {advr_partner_filter}
@@ -605,71 +588,32 @@ class CurrencyReconcileFixWizard(models.TransientModel):
 
         return self._return_wizard_action()
 
-    def _get_partners_with_unreconciled_lines(self):
-        """Get partners with unreconciled receivable/payable lines.
-
-        Uses account.auto.reconcile logic but allows partner filtering.
-        """
-        if self.partner_id:
-            return self.partner_id.commercial_partner_id
-        return self.env[
-            "account.auto.reconcile"
-        ]._get_partners_with_unreconciled_lines()
+    def _open_reconciliation_lines(self):
+        """Use the same eligible lines in the preview, matching and final counts."""
+        self.ensure_one()
+        return self.env["account.auto.reconcile"]._get_open_lines(
+            self.partner_id.commercial_partner_id, self.reconcile_from_date
+        )
 
     def action_phase3_reconcile(self):
-        """Phase 3: Full reconcile per partner using auto-reconcile logic.
-
-        Uses account.auto.reconcile.reconcile_partner()
-        to reconcile all lines with ADVR for residuals.
-        """
+        """Apply the scheduled job's rules to the selected period and partner."""
         self.ensure_one()
-
         if self.state != "phase2":
             raise UserError(_("Please complete Phase 2 first."))
 
-        partner_info = f" for partner {self.partner_id.name}" if self.partner_id else ""
-        _logger.info(
-            "Phase 3: Starting partner-based reconciliation from %s%s",
-            self.reconcile_from_date,
-            partner_info,
+        lines = self._open_reconciliation_lines()
+        total_partners = len(lines.partner_id)
+        matched = self.env["account.auto.reconcile"]._reconcile_lines(
+            lines, create_devir=self.create_devir
         )
-
-        auto_reconcile = self.env["account.auto.reconcile"]
-        partners = self._get_partners_with_unreconciled_lines()
-
-        if not partners:
-            self.write(
-                {
-                    "state": "phase3",
-                    "phase3_processed": 0,
-                    "result_message": _(
-                        "Phase 3: No partners with unreconciled lines."
-                    ),
-                }
+        partners_processed = len(matched)
+        for partner in matched:
+            self._log(
+                "phase3",
+                "reconcile",
+                f"Reconciled partner {partner.name}",
+                partner_id=partner.id,
             )
-            return self._return_wizard_action()
-
-        total_partners = len(partners)
-        partners_processed = 0
-
-        _logger.info("Phase 3: Found %d partners to process", total_partners)
-
-        for idx, partner in enumerate(partners):
-            if auto_reconcile.reconcile_partner(partner):
-                partners_processed += 1
-                self._log(
-                    "phase3",
-                    "reconcile",
-                    f"Reconciled partner {partner.name}",
-                    partner_id=partner.id,
-                )
-
-            if (idx + 1) % self.batch_size == 0:
-                _logger.info(
-                    "Phase 3: Processed %d/%d partners",
-                    idx + 1,
-                    total_partners,
-                )
 
         result_lines = [
             _("Phase 3 Complete"),
@@ -697,42 +641,19 @@ class CurrencyReconcileFixWizard(models.TransientModel):
         return self._return_wizard_action()
 
     def action_phase4_finalize(self):
-        """Phase 4: Finalize and report remaining unreconciled lines.
-
-        Phase 3 with force=True creates ADVR for all residuals.
-        This phase just reports any remaining unreconciled lines (if any).
-        """
+        """Report the remaining open items without forcing a write-off."""
         self.ensure_one()
-
         if self.state != "phase3":
             raise UserError(_("Please complete Phase 3 first."))
 
-        # Check for any remaining unreconciled lines
-        domain = [
-            (
-                "account_id.account_type",
-                "in",
-                ("asset_receivable", "liability_payable"),
-            ),
-            ("reconciled", "=", False),
-            ("parent_state", "=", "posted"),
-            ("date", ">=", self.reconcile_from_date),
-            ("journal_id.code", "not in", CURRENCY_DIFF_JOURNALS),
-            ("amount_residual", "!=", 0),
-        ]
-
-        if self.partner_id:
-            commercial_partner_id = self.partner_id.commercial_partner_id.id
-            domain.insert(0, ("partner_id", "=", commercial_partner_id))
-
-        remaining_lines = self.env["account.move.line"].search_count(domain)
+        remaining_lines = len(self._open_reconciliation_lines())
 
         result_lines = [
             _("Wizard Complete"),
             _("=" * 40),
             _("Phase 1: Unlinked incomplete partials"),
             _("Phase 2: Cleaned orphan KRFRK"),
-            _("Phase 3: Reconciled with ADVR (force mode)"),
+            _("Phase 3: Automatic reconciliation complete"),
             _(""),
             _("Remaining unreconciled lines: %(count)d") % {"count": remaining_lines},
         ]
@@ -783,7 +704,7 @@ class CurrencyReconcileFixWizard(models.TransientModel):
                         "Summary:\n"
                         "- Phase 1: %(phase1)d partials unlinked\n"
                         "- Phase 2: %(phase2)d orphan KRFRK moves deleted\n"
-                        "- Phase 3: %(phase3)d partners reconciled (with ADVR)\n\n"
+                        "- Phase 3: %(phase3)d partners reconciled\n\n"
                         "Please run calc_difference_invoice() for affected partners."
                     )
                     % {
