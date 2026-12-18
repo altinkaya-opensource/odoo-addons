@@ -10,6 +10,10 @@
         <field name="arch" type="xml">
             <xpath expr="//group/field[@name='location']" position="after">
                 <field name="type" />
+                <field
+                    name="printer_label_two_columns"
+                    attrs="{'invisible': [('type', 'not in', ['GODEX', 'GODEX300'])]}"
+                />
             </xpath>
         </field>
     </record>

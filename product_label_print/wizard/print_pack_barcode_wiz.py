@@ -68,8 +68,15 @@ class PrintPackBarcodeWizard(models.TransientModel):
         related="single_label_id.label_to_print",
         readonly=False,
     )
+    label_printer_id = fields.Many2one(
+        "printing.printer",
+        domain=[("type", "!=", False)],
+        default=lambda self: self.env.user.context_def_label_printer.filtered(
+            lambda printer: printer.active and printer.type
+        ),
+    )
     printer_type = fields.Char(
-        string="User Printer Type", compute="_compute_user_printer_type", store=False
+        string="User Printer Type", related="label_printer_id.type"
     )
 
     @api.depends("product_label_ids")
@@ -78,10 +85,6 @@ class PrintPackBarcodeWizard(models.TransientModel):
             self.single_label_id = self.product_label_ids[0]
         else:
             self.single_label_id = False
-
-    @api.depends("label_ids")
-    def _compute_user_printer_type(self):
-        self.printer_type = self.env.user.context_def_label_printer.type
 
     @api.model
     def default_get(self, fields_list):
@@ -205,6 +208,7 @@ class PrintPackBarcodeWizard(models.TransientModel):
             raise UserError(
                 _("Nothing to print. Set the number of labels to 1 or more.")
             )
+        self.label_printer_id._check_godex_destination()
         last_label = self.product_label_ids[0]
         leap_label = False
         Label_Res = []
@@ -314,9 +318,6 @@ class PrintPackBarcodeWizard(models.TransientModel):
         # Do not print rendered text with Odoo's default behaviour.
         self = self.with_context(must_skip_send_to_printer=True)
         self.generate_labels()
-        printer = self.env.user.context_def_label_printer
-        if not printer:
-            raise Warning(_("You need to set a label printer in order to print."))
         # The unit name follows the label language too.
         report = self.env.ref("product_label_print.label_product_product").with_context(
             lang=self.lang
@@ -325,7 +326,7 @@ class PrintPackBarcodeWizard(models.TransientModel):
             "product_label_print.label_product_product",
             docids=[self.id],
         )[0]
-        printer.print_document(
+        self.label_printer_id.print_document(
             report=None,
             content=payload,
             doc_form="txt",
