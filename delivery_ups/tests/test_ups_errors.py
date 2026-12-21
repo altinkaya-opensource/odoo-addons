@@ -57,3 +57,14 @@ class TestUPSErrors(TransactionCase):
         }
         with self.assertLogs(LOGGER, level="ERROR"), self.assertRaises(UserError):
             self._transit(fake_response(401, body))
+
+    def test_token_request_failure_reports_the_real_error(self):
+        """A token request that never gets a response (Bugsink ODOO-24, picking
+        sevkS255721) reports the connection error, not an UnboundLocalError."""
+        error = requests.ConnectionError("Remote end closed connection")
+        with (
+            patch(f"{LOGGER}.requests.post", side_effect=error),
+            self.assertLogs(LOGGER, level="ERROR"),
+            self.assertRaisesRegex(UserError, "Remote end closed connection"),
+        ):
+            UPSRequest(client_id="id", client_secret="secret")

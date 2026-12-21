@@ -83,6 +83,7 @@ class UPSRequest:
     def _get_oauth_key(self):
         """Request a bearer token using OAuth2 client credentials flow."""
         url = self._get_service_url("auth")
+        result = {}
         try:
             res = requests.post(
                 url=url,
