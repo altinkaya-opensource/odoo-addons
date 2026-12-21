@@ -38,6 +38,17 @@ class Product(models.Model):
         compute="_compute_attribute_value_ids",
     )  # This field is ported from v12 and is used in odoo2odoo connector.
 
+    def _get_rules_from_location(self, location, route_ids=False, seen_rules=False):
+        """Walk the pull rules with active rules only.
+
+        An archived rule must never close a loop: the walk then fails with an
+        "endless loop" error for a rule nobody can see or run (SUPP/2026/0570).
+        """
+        active_products = self.with_context(active_test=True)
+        return super(Product, active_products)._get_rules_from_location(
+            location, route_ids=route_ids, seen_rules=seen_rules
+        )
+
     @api.model_create_multi
     def create(self, vals_list):
         """
