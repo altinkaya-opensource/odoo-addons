@@ -1,3 +1,6 @@
+import re
+
+from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase
 
 
@@ -42,3 +45,27 @@ class TestResPartnerSalespersonPropagation(TransactionCase):
         self.company.user_id = False
 
         self.assertFalse(self.children.user_id)
+
+
+class TestPartnerEmailLetters(TransactionCase):
+    """Postmark rejects addresses with Turkish letters, so saving one must
+    fail and show the address written with English letters."""
+
+    def assertRefused(self, email, suggestion):
+        # The suggestion is in the message whatever the user's language.
+        with self.assertRaisesRegex(ValidationError, re.escape(suggestion)):
+            self.env["res.partner"].create({"name": "Letters", "email": email})
+
+    def test_turkish_letters_are_refused_with_a_suggestion(self):
+        self.assertRefused("ielcı@tcı.aero", "ielci@tci.aero")
+        # email_validator accepts these as an international domain.
+        self.assertRefused("info@özaslantarti.com", "info@ozaslantarti.com")
+        # Lowercasing a capital İ leaves an invisible dot after the i.
+        self.assertRefused("i\u0307nfo@bysotomasyon.com", "info@bysotomasyon.com")
+        self.assertRefused("İNFO@BYS.COM", "info@bys.com")
+
+    def test_english_addresses_still_save(self):
+        partner = self.env["res.partner"].create(
+            {"name": "Letters", "email": "Info@Example.com,sales@example.com"}
+        )
+        self.assertEqual(partner.email.lower(), "info@example.com,sales@example.com")
