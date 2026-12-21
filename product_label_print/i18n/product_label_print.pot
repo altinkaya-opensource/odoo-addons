@@ -525,3 +525,24 @@ msgstr ""
 #: code:addons/product_label_print/models/product.py:0
 msgid "The label unit must belong to the product's unit category."
 msgstr ""
+
+#. module: product_label_print
+#: model:ir.model.fields,field_description:product_label_print.field_print_pack_barcode_wiz__label_printer_id
+msgid "Label Printer"
+msgstr ""
+
+#. module: product_label_print
+#: model:ir.model.fields,field_description:product_label_print.field_printing_printer__printer_label_two_columns
+msgid "Two-column printer labels"
+msgstr ""
+
+#. module: product_label_print
+#: model:ir.actions.report,name:product_label_print.action_report_printer_label
+msgid "Printer Barcode (GODEX)"
+msgstr ""
+
+#. module: product_label_print
+#. odoo-python
+#: code:addons/product_label_print/models/printing.py:0
+msgid "Select an active GODEX or GODEX300 label printer."
+msgstr ""
