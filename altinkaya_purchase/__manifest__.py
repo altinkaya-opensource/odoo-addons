@@ -13,6 +13,7 @@
         "views/product_views.xml",
         "views/procurement_group_views.xml",
         "views/mail_template_views.xml",
+        "data/mail_template_purchase_pi.xml",
     ],
     "installable": True,
     "auto_install": False,

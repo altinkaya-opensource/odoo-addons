@@ -135,3 +135,34 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:altinkaya_purchase.altinkaya_purchase_product_product_form_view
 msgid "Vendors"
 msgstr "Tedarikçiler"
+
+#. module: altinkaya_purchase
+#: model:ir.model.fields,field_description:altinkaya_purchase.field_purchase_order__approved_quote_attachment_id
+msgid "Approved Quotation / PI"
+msgstr "Onaylı Teklif / PI"
+
+#. module: altinkaya_purchase
+#: model:ir.model.fields,field_description:altinkaya_purchase.field_mail_template__attach_approved_quote
+msgid "Attach approved quotation"
+msgstr "Onaylı teklifi ekle"
+
+#. module: altinkaya_purchase
+#: model:ir.model.fields,help:altinkaya_purchase.field_mail_template__attach_approved_quote
+msgid ""
+"Send the approved quotation / PI of the purchase order with the template's files. An order without one is not sent."
+msgstr ""
+"Şablonun dosyalarıyla birlikte satınalma siparişinin onaylı teklifi / PI'si gönderilir. Onaylı teklifi olmayan sipariş gönderilmez."
+
+#. module: altinkaya_purchase
+#. odoo-python
+#: code:addons/altinkaya_purchase/models/mail_template.py:0
+#, python-format
+msgid "%s has no approved quotation: attach it to the order first."
+msgstr "%s siparişinin onaylı teklifi yok: önce teklifi siparişe ekleyin."
+
+#. module: altinkaya_purchase
+#. odoo-python
+#: code:addons/altinkaya_purchase/models/purchase.py:0
+#, python-format
+msgid "The approved quotation must be a file of %s."
+msgstr "Onaylı teklif, %s siparişinin dosyası olmalıdır."
