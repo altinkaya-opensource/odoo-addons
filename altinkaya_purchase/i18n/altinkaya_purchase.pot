@@ -135,3 +135,69 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:altinkaya_purchase.altinkaya_purchase_product_product_form_view
 msgid "Vendors"
 msgstr ""
+
+#. module: altinkaya_purchase
+#. odoo-python
+#: code:addons/altinkaya_purchase/models/mail_template.py:0
+#, python-format
+msgid "%s has no approved quotation: attach it to the order first."
+msgstr ""
+
+#. module: altinkaya_purchase
+#: model:mail.template,body_html:altinkaya_purchase.mail_template_purchase_signed_pi
+msgid ""
+"<div style=\"font-family: Arial, Helvetica, sans-serif; font-size: 14px;\">\n"
+"                <p>Dear <t t-out=\"object.partner_id.name\"></t>,</p>\n"
+"                <p>\n"
+"                    Thank you for your proforma invoice\n"
+"                    <t t-out=\"object.partner_ref or '-'\"></t>.\n"
+"                </p>\n"
+"                <p>\n"
+"                    Please find attached the signed PI for our purchase order\n"
+"                    <t t-out=\"object.name\"></t>\n"
+"                    (<t t-out=\"object.amount_total\"></t>\n"
+"                    <t t-out=\"object.currency_id.name\"></t>).\n"
+"                </p>\n"
+"                <p>Kindly confirm and let us know the dispatch date.</p>\n"
+"                <p>\n"
+"                    Best regards,\n"
+"                    <br>\n"
+"                    <t t-out=\"object.user_id.signature or object.company_id.name\"></t>\n"
+"                </p>\n"
+"            </div>\n"
+"        "
+msgstr ""
+
+#. module: altinkaya_purchase
+#: model:ir.model.fields,field_description:altinkaya_purchase.field_purchase_order__approved_quote_attachment_id
+msgid "Approved Quotation / PI"
+msgstr ""
+
+#. module: altinkaya_purchase
+#: model:ir.model.fields,field_description:altinkaya_purchase.field_mail_template__attach_approved_quote
+msgid "Attach approved quotation"
+msgstr ""
+
+#. module: altinkaya_purchase
+#: model:mail.template,name:altinkaya_purchase.mail_template_purchase_signed_pi
+msgid "Satınalma: İmzalı Proforma (Signed PI)"
+msgstr ""
+
+#. module: altinkaya_purchase
+#: model:ir.model.fields,help:altinkaya_purchase.field_mail_template__attach_approved_quote
+msgid ""
+"Send the approved quotation / PI of the purchase order with the template's "
+"files. An order without one is not sent."
+msgstr ""
+
+#. module: altinkaya_purchase
+#: model:mail.template,description:altinkaya_purchase.mail_template_purchase_signed_pi
+msgid "Sends the signed proforma invoice of a purchase order to its supplier."
+msgstr ""
+
+#. module: altinkaya_purchase
+#. odoo-python
+#: code:addons/altinkaya_purchase/models/purchase.py:0
+#, python-format
+msgid "The approved quotation must be a file of %s."
+msgstr ""

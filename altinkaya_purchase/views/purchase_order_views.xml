@@ -17,6 +17,9 @@
                 <field name="pricelist_id" groups="purchase.group_purchase_user" />
                 <!-- domain="[('list_type_use', '=', 'purchase')]" -->
             </field>
+            <field name="partner_ref" position="after">
+                <field name="approved_quote_attachment_id" />
+            </field>
         </field>
     </record>
 </odoo>

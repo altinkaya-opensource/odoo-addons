@@ -3,3 +3,4 @@
 from . import purchase_order_line
 from . import product_product
 from . import purchase
+from . import mail_template

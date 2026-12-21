@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Ticket SUPP/2026/0591: the e-mail that sends the signed proforma invoice
+         (PI) of a purchase order to its supplier. An agent proposes it with
+         propose_email; the approved quotation of the order is attached by
+         attach_approved_quote. The body is English for now; the lang
+         expression picks the supplier's language once a translation exists. -->
+    <record id="mail_template_purchase_signed_pi" model="mail.template">
+        <field name="name">Satınalma: İmzalı Proforma (Signed PI)</field>
+        <field name="model_id" ref="purchase.model_purchase_order" />
+        <field
+            name="description"
+        >Sends the signed proforma invoice of a purchase order to its supplier.</field>
+        <field
+            name="lang"
+        >{{ 'tr_TR' if (object.partner_id.lang or '').startswith('tr') else 'en_US' }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="attach_approved_quote">True</field>
+        <field
+            name="subject"
+        >{{ object.company_id.name }} - Signed PI {{ object.partner_ref or '' }} / PO {{ object.name }}</field>
+        <field name="body_html" type="html">
+            <div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px;">
+                <p>Dear <t t-out="object.partner_id.name" />,</p>
+                <p>
+                    Thank you for your proforma invoice
+                    <t t-out="object.partner_ref or '-'" />.
+                </p>
+                <p>
+                    Please find attached the signed PI for our purchase order
+                    <t t-out="object.name" />
+                    (<t t-out="object.amount_total" />
+                    <t t-out="object.currency_id.name" />).
+                </p>
+                <p>Kindly confirm and let us know the dispatch date.</p>
+                <p>
+                    Best regards,
+                    <br />
+                    <t t-out="object.user_id.signature or object.company_id.name" />
+                </p>
+            </div>
+        </field>
+    </record>
+</odoo>
