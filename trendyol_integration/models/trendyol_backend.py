@@ -1152,10 +1152,15 @@ class TrendyolBackend(models.Model):
             backend._send_pending_invoices()
 
     def _send_pending_invoices(self):
-        """Find Trendyol orders with pending invoices and queue sends."""
+        """Find Trendyol orders with pending invoices and queue sends.
+
+        Trendyol refuses an invoice for a cancelled package, so cancelled and
+        unsupplied orders are skipped instead of failing every day.
+        """
         return self._send_pending_marketplace_invoices(
             "trendyol.order",
             "trendyol_order_number",
+            extra_domain=[("trendyol_status", "not in", ("cancelled", "unsupplied"))],
         )
 
     # ==================== Webhook Methods ====================
