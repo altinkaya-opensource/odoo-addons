@@ -206,6 +206,18 @@ class TestTrendyolSettlement(TrendyolTestCase):
             [("model", "=", "account.move"), ("res_id", "=", invoice.id)]
         )
 
+    def test_pending_invoice_send_skips_cancelled_orders(self):
+        """Trendyol refuses invoices for cancelled packages; do not queue them."""
+        order, _invoice = self._prepare_payout_order()
+        with patch.object(type(order), "with_delay", autospec=True) as with_delay:
+            self.backend._send_pending_invoices()
+            self.assertEqual(with_delay.call_args.args[0], order)
+            for status in ("cancelled", "unsupplied"):
+                with_delay.reset_mock()
+                order.trendyol_status = status
+                self.backend._send_pending_invoices()
+                with_delay.assert_not_called()
+
     def test_commission_note_lists_unique_orders_without_notifications_or_repeats(self):
         order, customer_invoice = self._prepare_payout_order()
         bill = self._vendor_bill("DCF2026999900002", 30)
