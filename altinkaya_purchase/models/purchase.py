@@ -1,8 +1,32 @@
-from odoo import models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class PurchaseOrder(models.Model):
     _inherit = "purchase.order"
+
+    approved_quote_attachment_id = fields.Many2one(
+        "ir.attachment",
+        string="Approved Quotation / PI",
+        domain="[('res_model', '=', 'purchase.order'), ('res_id', '=', id)]",
+        copy=False,
+        index=True,
+        tracking=True,
+        ondelete="set null",
+    )
+
+    @api.constrains("approved_quote_attachment_id")
+    def _check_approved_quote_attachment_id(self):
+        """The approved quotation is a file of this order, whatever wrote it."""
+        for order in self:
+            attachment = order.approved_quote_attachment_id
+            if attachment and (attachment.res_model, attachment.res_id) != (
+                "purchase.order",
+                order.id,
+            ):
+                raise ValidationError(
+                    _("The approved quotation must be a file of %s.", order.name)
+                )
 
     def action_rfq_send(self):
         """

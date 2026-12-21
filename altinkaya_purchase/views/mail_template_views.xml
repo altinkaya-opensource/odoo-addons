@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="email_template_form_altinkaya" model="ir.ui.view">
+        <field name="name">mail.template.form.altinkaya</field>
+        <field name="model">mail.template</field>
+        <field name="inherit_id" ref="mail.email_template_form" />
+        <field name="arch" type="xml">
+            <field name="report_name" position="after">
+                <field
+                    name="attach_approved_quote"
+                    attrs="{'invisible': [('model', '!=', 'purchase.order')]}"
+                />
+            </field>
+        </field>
+    </record>
+</odoo>

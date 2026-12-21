@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 {
     "name": "Altinkaya Purchase Order Extensions",
-    "version": "16.0.0.1.2",
+    "version": "16.0.0.2.0",
     "category": "General",
     "depends": ["base", "purchase", "stock", "altinkaya_pricelist"],
     "author": "Yiğit Budak, Altinkaya Enclosures",
@@ -12,6 +12,7 @@
         "views/purchase_order_views.xml",
         "views/product_views.xml",
         "views/procurement_group_views.xml",
+        "views/mail_template_views.xml",
     ],
     "installable": True,
     "auto_install": False,
