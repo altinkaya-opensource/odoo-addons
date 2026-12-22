@@ -32,3 +32,8 @@
     }
   }
 }
+
+.o_chatter_position_button:disabled {
+  // Override the chatter add-on's desktop display utility.
+  display: none !important;
+}
