@@ -1,0 +1,39 @@
+.o_form_view.o_xxl_form_view {
+  > .o_form_view_container {
+    min-width: 0;
+  }
+
+  > .o_resizable_form_side {
+    flex: 0 0 var(--o-side-width);
+    width: var(--o-side-width);
+    min-width: 0;
+    max-width: none;
+  }
+
+  > .o_form_side_splitter {
+    flex: 0 0 8px;
+    align-self: stretch;
+    cursor: col-resize;
+    touch-action: none;
+    background-color: $border-color;
+
+    &:hover,
+    &:focus-visible {
+      background-color: $o-brand-primary;
+    }
+  }
+
+  &.o_resizing_form_side {
+    user-select: none;
+    cursor: col-resize;
+
+    iframe {
+      pointer-events: none;
+    }
+  }
+}
+
+.o_chatter_position_button:disabled {
+  // Override the chatter add-on's desktop display utility.
+  display: none !important;
+}
