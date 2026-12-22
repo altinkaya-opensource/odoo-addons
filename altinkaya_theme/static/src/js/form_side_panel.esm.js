@@ -1,6 +1,8 @@
 /** @odoo-module **/
 
 import {FormController} from "@web/views/form/form_controller";
+import {browser} from "@web/core/browser/browser";
+import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";
 import {patch} from "@web/core/utils/patch";
 
@@ -8,7 +10,7 @@ const {useEffect, useRef} = owl;
 const panels =
     ":scope > .o_attachment_preview, :scope > .o_FormRenderer_chatterContainer.o-aside";
 
-function mountSplitter(root, panel, preferences, key) {
+function mountSplitter(root, panel, preferenceKey) {
     const splitter = document.createElement("div");
     splitter.className = "o_form_side_splitter";
     splitter.tabIndex = 0;
@@ -16,6 +18,8 @@ function mountSplitter(root, panel, preferences, key) {
     splitter.setAttribute("aria-orientation", "vertical");
     splitter.setAttribute("aria-label", _t("Resize side panel"));
     const naturalWidth = panel.offsetWidth;
+    const savedRatio = Number(browser.localStorage.getItem(preferenceKey));
+    let preferredRatio = savedRatio > 0 && savedRatio <= 0.62 ? savedRatio : 0;
     const max = () => Math.floor(root.clientWidth * 0.62);
     const min = () => Math.min(300, max());
     const resize = (width) => {
@@ -24,12 +28,24 @@ function mountSplitter(root, panel, preferences, key) {
         splitter.setAttribute("aria-valuemin", min());
         splitter.setAttribute("aria-valuemax", max());
         splitter.setAttribute("aria-valuenow", value);
+        return value;
     };
-    const preferredWidth = () => preferences[key] || naturalWidth;
-    const update = () => resize(preferredWidth());
-    const save = (width) => {
-        preferences[key] = width;
-        resize(width);
+    const update = () =>
+        resize(preferredRatio ? preferredRatio * root.clientWidth : naturalWidth);
+    const adjust = (width) => {
+        const fittedWidth = resize(width);
+        if (root.clientWidth) preferredRatio = fittedWidth / root.clientWidth;
+    };
+    const remember = () => {
+        try {
+            if (preferredRatio) {
+                browser.localStorage.setItem(preferenceKey, String(preferredRatio));
+            } else {
+                browser.localStorage.removeItem(preferenceKey);
+            }
+        } catch {
+            // Resizing stays usable when the browser cannot store a preference.
+        }
     };
     const direction = () => (getComputedStyle(root).direction === "rtl" ? -1 : 1);
     let drag;
@@ -41,10 +57,11 @@ function mountSplitter(root, panel, preferences, key) {
     });
     splitter.addEventListener("pointermove", (event) => {
         if (event.pointerId === drag?.id) {
-            save(drag.width + direction() * (drag.x - event.clientX));
+            adjust(drag.width + direction() * (drag.x - event.clientX));
         }
     });
     splitter.addEventListener("lostpointercapture", () => {
+        if (drag) remember();
         drag = undefined;
         root.classList.remove("o_resizing_form_side");
     });
@@ -57,9 +74,14 @@ function mountSplitter(root, panel, preferences, key) {
         };
         if (!Object.hasOwn(widths, event.key)) return;
         event.preventDefault();
-        save(widths[event.key]);
+        adjust(widths[event.key]);
+        remember();
     });
-    splitter.addEventListener("dblclick", () => save(naturalWidth));
+    splitter.addEventListener("dblclick", () => {
+        preferredRatio = 0;
+        remember();
+        update();
+    });
     panel.classList.add("o_resizable_form_side");
     // Keep the handle outside the scroll container so it is always reachable.
     root.insertBefore(splitter, panel);
@@ -67,6 +89,7 @@ function mountSplitter(root, panel, preferences, key) {
     observer.observe(root);
     update();
     return () => {
+        if (drag) remember();
         observer.disconnect();
         splitter.remove();
         root.classList.remove("o_resizing_form_side");
@@ -79,22 +102,26 @@ patch(FormController.prototype, "altinkaya_theme.form_side_panel", {
     setup() {
         this._super(...arguments);
         const form = useRef("root");
-        const widths = {};
+        const user = useService("user");
         useEffect(
-            (root, panel) => {
-                if (panel) {
-                    const key = panel.matches(".o_attachment_preview") ? "preview" : "chatter";
-                    return mountSplitter(root, panel, widths, key);
-                }
+            (root, panel, key) => {
+                if (panel) return mountSplitter(root, panel, key);
             },
             () => {
                 const root = form.el;
-                return [
-                    root,
-                    !this.env.inDialog && root?.classList.contains("o_xxl_form_view")
-                        ? root.querySelector(panels)
-                        : null,
-                ];
+                const panel = !this.env.inDialog && root?.classList.contains("o_xxl_form_view")
+                    ? root.querySelector(panels)
+                    : null;
+                if (!panel) return [root, null, null];
+                const type = panel.matches(".o_attachment_preview") ? "preview" : "chatter";
+                const key = JSON.stringify([
+                    user.db.name,
+                    user.userId,
+                    this.props.resModel,
+                    this.env.config.viewId || false,
+                    type,
+                ]);
+                return [root, panel, `altinkaya_theme.form_side_panel:${key}`];
             }
         );
     },
