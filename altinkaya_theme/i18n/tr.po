@@ -186,3 +186,9 @@ msgstr "Bu rozet için liste filtrelerinin yerine geçer. Varsayılan liste sonu
 #: model:ir.model.fields,field_description:altinkaya_theme.field_ir_ui_menu__count_model
 msgid "Count Model"
 msgstr "Sayım Modeli"
+
+#. module: altinkaya_theme
+#. odoo-javascript
+#: code:addons/altinkaya_theme/static/src/js/form_side_panel.esm.js:0
+msgid "Resize side panel"
+msgstr "Yan panelin genişliğini değiştir"

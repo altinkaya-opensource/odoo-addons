@@ -23,6 +23,8 @@
         "web.assets_backend": [
             ("prepend", "altinkaya_theme/static/src/scss/primary_variables.scss"),
             "altinkaya_theme/static/src/scss/backend.scss",
+            "altinkaya_theme/static/src/scss/form_side_panel.scss",
+            "altinkaya_theme/static/src/js/form_side_panel.esm.js",
             "altinkaya_theme/static/src/js/color_scheme_service.esm.js",
             "altinkaya_theme/static/src/js/menu_search.esm.js",
             "altinkaya_theme/static/src/js/menu_badge.esm.js",
