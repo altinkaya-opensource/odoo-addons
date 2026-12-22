@@ -5,8 +5,10 @@ Created on Jan 16, 2019
 """
 
 import logging
+import unicodedata
 
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 _logger = logging.getLogger(__name__)
 
@@ -176,6 +178,24 @@ class ResPartner(models.Model):
                 is_invalid = True
             _logger.info(f"Email {rec.email} is invalid: {is_invalid}")
             rec.email_invalid = is_invalid
+
+    def _normalize_email(self, email):
+        """Refuse letters outside English: Postmark rejects such an address,
+        so no mail would reach the partner. partner_email_check lets them
+        through because its validator accepts international addresses."""
+        if not email.isascii():
+            # ı has no decomposition, so NFKD alone would drop it.
+            suggestion = unicodedata.normalize("NFKD", email.replace("ı", "i"))
+            suggestion = suggestion.encode("ascii", "ignore").decode().lower()
+            raise ValidationError(
+                _(
+                    "%(email)s contains letters that email servers do not accept,"
+                    " such as ç, ğ, ı, İ, ö, ş or ü. Did you mean %(suggestion)s?",
+                    email=email,
+                    suggestion=suggestion,
+                )
+            )
+        return super()._normalize_email(email)
 
     def action_view_v_cari_urun(self):
         action = self.env.ref("stock.stock_product_normal_action").read()[0]

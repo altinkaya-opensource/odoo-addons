@@ -16,6 +16,17 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: altinkaya_sales
+#. odoo-python
+#: code:addons/altinkaya_sales/models/res_partner.py:0
+#, python-format
+msgid ""
+"%(email)s contains letters that email servers do not accept, such as ç, ğ, "
+"ı, İ, ö, ş or ü. Did you mean %(suggestion)s?"
+msgstr ""
+"%(email)s adresi, e-posta sunucularının kabul etmediği harfler içeriyor (ç, "
+"ğ, ı, İ, ö, ş, ü gibi). Şunu mu demek istediniz: %(suggestion)s?"
+
+#. module: altinkaya_sales
 #: model:ir.model.fields,field_description:altinkaya_sales.field_res_partner__z_kamp_2016A
 #: model:ir.model.fields,field_description:altinkaya_sales.field_res_users__z_kamp_2016A
 msgid "2016 Katalog için arandı"
