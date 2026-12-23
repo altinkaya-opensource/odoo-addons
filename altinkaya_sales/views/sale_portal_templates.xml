@@ -214,38 +214,6 @@
                 </t>
             </td>
         </xpath>
-
-        <xpath expr="//span[@t-field='line.price_subtotal']" position="attributes">
-            <attribute name="t-options">{"widget": "float", "precision": 2}</attribute>
-        </xpath>
-
-        <xpath expr="//span[@t-field='line.price_total']" position="attributes">
-            <attribute name="t-options">{"widget": "float", "precision": 2}</attribute>
-        </xpath>
-        <xpath expr="//td[@t-if='not line.is_downpayment']" position="inside">
-            <t t-out="line.currency_id.symbol" />
-        </xpath>
-
-        <xpath expr="//span[@t-out='current_subtotal']" position="attributes">
-            <attribute name="t-options">{"widget": "float", "precision": 2}</attribute>
-        </xpath>
-
-        <xpath expr="//span[@t-out='current_subtotal']" position="after">
-            <t t-out="line.currency_id.symbol" />
-        </xpath>
-    </template>
-
-    <template
-        id="sale_order_sale_order_portal_template_inherit_precision"
-        name="Sales Order Portal Inherit Precision"
-        inherit_id="sale.sale_order_portal_template"
-    >
-        <xpath expr="//b[@t-field='sale_order.amount_total']" position="attributes">
-            <attribute name="t-options">{"widget": "float", "precision": 2}</attribute>
-        </xpath>
-        <xpath expr="//b[@t-field='sale_order.amount_total']" position="after">
-            <t t-out="sale_order.currency_id.symbol" />
-        </xpath>
     </template>
 
     <template

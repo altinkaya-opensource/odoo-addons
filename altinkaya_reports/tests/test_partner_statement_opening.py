@@ -176,11 +176,13 @@ class TestPartnerStatementOpening(TransactionCase):
                 )
                 table = html.fromstring(str(markup)).xpath(".//table")[0]
                 cells = table.xpath(".//tr[td]")[0].xpath("./td")
-                lang = self.env["res.lang"]._lang_get(self.env.user.lang)
+                lang = "en_US" if suffix else "tr_TR"
                 for column, amount in enumerate(expected_cells, start=4):
                     self.assertEqual(
                         cells[column].text_content().strip(),
-                        lang.format("%.2f", amount, grouping=True, monetary=True),
+                        currency.custom_format_amount(
+                            amount, lang_code=lang, with_symbol=False
+                        ),
                     )
 
     def test_debit_opening_in_xlsx_and_pdf_tables(self):

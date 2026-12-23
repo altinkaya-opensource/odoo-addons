@@ -62,9 +62,8 @@ ilgili sormak istediğiniz soruları bu mesaja cevap vererek ya da <strong
                         t-out="object.state in ('draft', 'sent') and 'Teklif' or 'Sipariş'"
                     />
  Toplamı: <strong style="font-weight:bolder;">
-                        <t t-out="object.pricelist_id.currency_id.symbol" />
                         <t
-                            t-out=" '{0:,.2f}'.format(object.amount_total).replace('.','%').replace(',',' ').replace('%',',')"
+                            t-out="format_amount(object.amount_total, object.pricelist_id.currency_id)"
                         />
                     </strong>
                     <br />
@@ -239,9 +238,8 @@ E-posta : <a
 <br />
          Order total: <strong style="font-weight:bolder;">
                         <t
-                            t-out="'{0:,.4f}'.format(object.amount_total).replace('.', '%').replace(',', ' ').replace('%', ',')"
+                            t-out="format_amount(object.amount_total, object.pricelist_id.currency_id)"
                         />
-                        <t t-out="object.pricelist_id.currency_id.name" />
                     </strong>
 <br />
          Order date: <t t-out="object.date_order" />
@@ -433,8 +431,8 @@ Fax  :  <t t-out="object.company_id.partner_id.fax" />
                     <t t-if="object.user_id">Satış Temsilcisi: <t
                     t-out="object.user_id.name"
                 /><br /></t>
-                    Toplam: <t t-out="object.amount_total" /> <t
-                    t-out="object.currency_id.name"
+                    Toplam: <t
+                    t-out="format_amount(object.amount_total, object.currency_id)"
                 />
                 </p>
                 <p>
