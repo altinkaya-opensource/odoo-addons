@@ -29,8 +29,9 @@
                 <p>
                     Please find attached the signed PI for our purchase order
                     <t t-out="object.name" />
-                    (<t t-out="object.amount_total" />
-                    <t t-out="object.currency_id.name" />).
+                    (<t
+                    t-out="format_amount(object.amount_total, object.currency_id)"
+                />).
                 </p>
                 <p>Kindly confirm and let us know the dispatch date.</p>
                 <p>

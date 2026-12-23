@@ -19,7 +19,7 @@
 ##############################################################################
 {
     "name": "Altinkaya Sale Order Extensions",
-    "version": "16.0.1.2.2",
+    "version": "16.0.1.2.3",
     "category": "General",
     "depends": [
         "base",

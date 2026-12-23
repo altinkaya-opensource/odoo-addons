@@ -1,10 +1,11 @@
 {
     "name": "Altinkaya Reports",
-    "version": "16.0.1.3.6",
+    "version": "16.0.1.3.7",
     "category": "General",
     "depends": [
         "base",
         "contacts",
+        "altinkaya_base",
         "sale",
         "stock",
         "l10n_tr_invoice_amount_in_words",
