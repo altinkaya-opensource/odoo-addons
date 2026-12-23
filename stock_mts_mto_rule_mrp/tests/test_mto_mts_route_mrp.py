@@ -54,6 +54,8 @@ class TestMtoMtsRouteMRP(TransactionCase):
                 "sale_line_warn": "no-message",
             }
         )
+        # Components are counted in whole units.
+        self.component_product.uom_id.rounding = 1.0
         self.bom = self.env["mrp.bom"].create(
             {
                 "product_id": self.finished_product.id,
@@ -88,20 +90,26 @@ class TestMtoMtsRouteMRP(TransactionCase):
         mo.action_confirm()
         return mo
 
-    def _create_split_mo(self):
-        """MO of 40 with 10 components in preprod: MTS move first, MTO rest"""
+    def _create_split_mo(self, product_qty=40, preprod_qty=10):
+        """MO with too few components in preprod: MTS move first, MTO rest"""
         self.env["stock.quant"]._update_available_quantity(
-            self.component_product, self.preprod_location, 10
+            self.component_product, self.preprod_location, preprod_qty
         )
-        mo = self._create_mo(product_qty=40)
+        mo = self._create_mo(product_qty=product_qty)
         mts_move = mo.move_raw_ids.filtered(
             lambda r: r.procure_method == "make_to_stock"
         )
         mto_move = mo.move_raw_ids.filtered(
             lambda r: r.procure_method == "make_to_order"
         )
-        self.assertEqual(mts_move.product_uom_qty, 10)
+        self.assertEqual(mts_move.product_uom_qty, preprod_qty)
         return mo, mts_move, mto_move
+
+    def _change_qty(self, mo, product_qty):
+        self.env["change.production.qty"].create(
+            {"mo_id": mo.id, "product_qty": product_qty}
+        ).change_prod_qty()
+        self.assertEqual(mo.product_qty, product_qty)
 
     def test_stock_in_stock(self):
         """quantity in WH/Stock = 2 -> take 2 in stock to preprod"""
@@ -190,3 +198,52 @@ class TestMtoMtsRouteMRP(TransactionCase):
             moves = production.move_raw_ids
             self.assertEqual(sum(moves.mapped("product_uom_qty")), 40)
             self.assertAlmostEqual(sum(moves.mapped("unit_factor")), 2.0)
+
+    def test_split_change_qty_decrease(self):
+        """35 -> 30: 66 + 4 becomes 56 + 4 = 60, not 57 + 4"""
+        mo, mts_move, mto_move = self._create_split_mo(product_qty=35, preprod_qty=66)
+        self.assertEqual(mto_move.product_uom_qty, 4)
+        self._change_qty(mo, 30)
+        self.assertEqual(mts_move.product_uom_qty, 56)
+        self.assertEqual(mto_move.product_uom_qty, 4)
+        self.assertEqual(mts_move.reserved_availability, 56)
+        self.assertEqual(mts_move.state, "assigned")
+        self.assertAlmostEqual(mts_move.unit_factor + mto_move.unit_factor, 2.0)
+
+    def test_split_change_qty_increase(self):
+        """35 -> 40: 66 + 4 becomes 75 + 5 = 80, not 76 + 5"""
+        mo, mts_move, mto_move = self._create_split_mo(product_qty=35, preprod_qty=66)
+        self._change_qty(mo, 40)
+        self.assertEqual(mts_move.product_uom_qty, 75)
+        self.assertEqual(mto_move.product_uom_qty, 5)
+        self.assertEqual(mts_move.reserved_availability, 66)
+        self.assertEqual(mts_move.state, "partially_available")
+        # The MTO move and what it procured stay equal.
+        self.assertEqual(sum(mto_move.move_orig_ids.mapped("product_uom_qty")), 5)
+
+    def test_split_change_qty_twice(self):
+        """25 -> 10 -> 20: the excess of a change does not grow in the next"""
+        mo, mts_move, mto_move = self._create_split_mo(product_qty=25, preprod_qty=28)
+        self.assertEqual(mto_move.product_uom_qty, 22)
+        self._change_qty(mo, 10)
+        self.assertEqual(mts_move.product_uom_qty + mto_move.product_uom_qty, 20)
+        self._change_qty(mo, 20)
+        self.assertEqual(mts_move.product_uom_qty + mto_move.product_uom_qty, 40)
+
+    def test_split_change_qty_without_bom_line(self):
+        """A split component added by hand has no BoM line"""
+        mo, mts_move, mto_move = self._create_split_mo(product_qty=35, preprod_qty=66)
+        (mts_move | mto_move).bom_line_id = False
+        self._change_qty(mo, 30)
+        self.assertEqual(mts_move.product_uom_qty + mto_move.product_uom_qty, 60)
+
+    def test_unsplit_change_qty(self):
+        """A component with one move is still rounded up"""
+        self.bom.bom_line_ids.product_qty = 0.3
+        self.env["stock.quant"]._update_available_quantity(
+            self.component_product, self.preprod_location, 100
+        )
+        mo = self._create_mo(product_qty=20)
+        self.assertEqual(mo.move_raw_ids.product_uom_qty, 6)
+        self._change_qty(mo, 11)
+        self.assertEqual(mo.move_raw_ids.product_uom_qty, 4)
