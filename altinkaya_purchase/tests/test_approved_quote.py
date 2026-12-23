@@ -1,10 +1,13 @@
 # Copyright 2026 Yiğit Budak (https://github.com/yibudak)
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
-"""Ticket SUPP/2026/0590: the approved quotation of an order and the template
-checkbox that attaches it."""
+"""Tickets SUPP/2026/0590 and 0615: the approved quotation of an order, its list
+column and filters, and the template checkbox that attaches it."""
+
+from lxml import etree
 
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
+from odoo.tools.safe_eval import safe_eval
 
 
 @tagged("post_install", "-at_install")
@@ -72,6 +75,40 @@ class TestApprovedQuote(TransactionCase):
         self.order.approved_quote_attachment_id = extra
         extra.unlink()
         self.assertFalse(self.order.approved_quote_attachment_id)
+
+    def _arch(self, xmlid, view_type):
+        view = self.env.ref(f"purchase.{xmlid}")
+        arch = self.env["purchase.order"].get_view(view.id, view_type)["arch"]
+        return etree.fromstring(arch)
+
+    def test_lists_show_the_approved_quote(self):
+        for xmlid in (
+            "purchase_order_tree",
+            "purchase_order_kpis_tree",
+            "purchase_order_view_tree",
+        ):
+            with self.subTest(xmlid=xmlid):
+                arch = self._arch(xmlid, "tree")
+                (column,) = arch.xpath("//field[@name='approved_quote_attachment_id']")
+                self.assertEqual(column.get("optional"), "show")
+
+    def test_filters_split_the_orders_by_the_approved_quote(self):
+        old_order = self.other_order.copy()
+        orders = self.order | self.other_order | old_order
+        orders.write({"state": "purchase", "date_approve": "2026-12-21 08:00:00"})
+        old_order.date_approve = "2026-12-20 08:00:00"
+        self.order.approved_quote_attachment_id = self.own_file
+        for xmlid in ("view_purchase_order_filter", "purchase_order_view_search"):
+            arch = self._arch(xmlid, "search")
+            for name, expected in (
+                ("approved_quote", self.order),
+                ("no_approved_quote", self.other_order),
+            ):
+                with self.subTest(xmlid=xmlid, name=name):
+                    (node,) = arch.xpath(f"//filter[@name='{name}']")
+                    domain = [("id", "in", orders.ids), *safe_eval(node.get("domain"))]
+                    found = self.env["purchase.order"].search(domain)
+                    self.assertEqual(found, expected)
 
     def test_template_attaches_the_approved_quote(self):
         self.order.approved_quote_attachment_id = self.own_file
