@@ -199,6 +199,17 @@ class TestMtoMtsRouteMRP(TransactionCase):
             self.assertEqual(sum(moves.mapped("product_uom_qty")), 40)
             self.assertAlmostEqual(sum(moves.mapped("unit_factor")), 2.0)
 
+    def _procured_qty(self, mto_moves):
+        return sum(mto_moves.move_orig_ids.mapped("product_uom_qty"))
+
+    def _split_in_two(self, move, qty):
+        """Move ``qty`` of ``move`` to a second move of the same BoM line"""
+        new_move = self.env["stock.move"].create(move._split(qty))
+        new_move._action_confirm(merge=False)
+        self.assertEqual(new_move.bom_line_id, move.bom_line_id)
+        self.assertEqual(new_move.procure_method, move.procure_method)
+        return new_move
+
     def test_split_change_qty_decrease(self):
         """35 -> 30: 66 + 4 becomes 56 + 4 = 60, not 57 + 4"""
         mo, mts_move, mto_move = self._create_split_mo(product_qty=35, preprod_qty=66)
@@ -206,6 +217,7 @@ class TestMtoMtsRouteMRP(TransactionCase):
         self._change_qty(mo, 30)
         self.assertEqual(mts_move.product_uom_qty, 56)
         self.assertEqual(mto_move.product_uom_qty, 4)
+        self.assertEqual(self._procured_qty(mto_move), 4)
         self.assertEqual(mts_move.reserved_availability, 56)
         self.assertEqual(mts_move.state, "assigned")
         self.assertAlmostEqual(mts_move.unit_factor + mto_move.unit_factor, 2.0)
@@ -216,10 +228,43 @@ class TestMtoMtsRouteMRP(TransactionCase):
         self._change_qty(mo, 40)
         self.assertEqual(mts_move.product_uom_qty, 75)
         self.assertEqual(mto_move.product_uom_qty, 5)
+        self.assertEqual(self._procured_qty(mto_move), 5)
         self.assertEqual(mts_move.reserved_availability, 66)
         self.assertEqual(mts_move.state, "partially_available")
-        # The MTO move and what it procured stay equal.
-        self.assertEqual(sum(mto_move.move_orig_ids.mapped("product_uom_qty")), 5)
+
+    def test_split_change_qty_small_mts(self):
+        """35 -> 30: 1 + 69 becomes 0 + 60, the MTO move is never lowered"""
+        mo, mts_move, mto_move = self._create_split_mo(product_qty=35, preprod_qty=1)
+        self._change_qty(mo, 30)
+        self.assertEqual(mts_move.product_uom_qty, 0)
+        self.assertEqual(mto_move.product_uom_qty, 60)
+        self._change_qty(mo, 35)
+        self.assertEqual(mts_move.product_uom_qty + mto_move.product_uom_qty, 70)
+
+    def test_two_mto_moves_change_qty(self):
+        """Two MTO moves are no split: each keeps what core procured for it"""
+        self.bom.bom_line_ids.product_qty = 1
+        mo = self._create_mo(product_qty=5)
+        first_move = mo.move_raw_ids
+        self.assertEqual(first_move.procure_method, "make_to_order")
+        moves = first_move | self._split_in_two(first_move, 2)
+        self.assertEqual(moves.mapped("product_uom_qty"), [3, 2])
+        self._change_qty(mo, 6)
+        self.assertEqual(moves.mapped("product_uom_qty"), [4, 3])
+        self.assertEqual(self._procured_qty(moves), 7)
+
+    def test_two_mts_moves_change_qty(self):
+        """Two MTS moves are no split: core rounds each of them up"""
+        self.bom.bom_line_ids.product_qty = 1
+        self.env["stock.quant"]._update_available_quantity(
+            self.component_product, self.preprod_location, 100
+        )
+        mo = self._create_mo(product_qty=5)
+        first_move = mo.move_raw_ids
+        self.assertEqual(first_move.procure_method, "make_to_stock")
+        moves = first_move | self._split_in_two(first_move, 2)
+        self._change_qty(mo, 6)
+        self.assertEqual(moves.mapped("product_uom_qty"), [4, 3])
 
     def test_split_change_qty_twice(self):
         """25 -> 10 -> 20: the excess of a change does not grow in the next"""
