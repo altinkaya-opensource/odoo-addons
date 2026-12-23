@@ -200,3 +200,21 @@ msgstr ""
 #, python-format
 msgid "The approved quotation must be a file of %s."
 msgstr ""
+
+#. module: altinkaya_purchase
+#: model_terms:ir.ui.view,arch_db:altinkaya_purchase.purchase_order_view_search_altinkaya
+#: model_terms:ir.ui.view,arch_db:altinkaya_purchase.view_purchase_order_filter_altinkaya
+msgid "No Approved Quotation / PI"
+msgstr ""
+
+#. module: altinkaya_purchase
+#: model_terms:ir.ui.view,arch_db:altinkaya_purchase.purchase_order_view_search_altinkaya
+#: model_terms:ir.ui.view,arch_db:altinkaya_purchase.view_purchase_order_filter_altinkaya
+msgid "Orders confirmed since 21 December 2026, when the field was added"
+msgstr ""
+
+#. module: altinkaya_purchase
+#: model_terms:ir.ui.view,arch_db:altinkaya_purchase.purchase_order_view_search_altinkaya
+#: model_terms:ir.ui.view,arch_db:altinkaya_purchase.view_purchase_order_filter_altinkaya
+msgid "With Approved Quotation / PI"
+msgstr ""

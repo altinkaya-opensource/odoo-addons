@@ -217,3 +217,21 @@ msgstr "Satınalma: İmzalı Proforma (Signed PI)"
 #: model:mail.template,description:altinkaya_purchase.mail_template_purchase_signed_pi
 msgid "Sends the signed proforma invoice of a purchase order to its supplier."
 msgstr "Satınalma siparişinin imzalı proforma faturasını tedarikçisine gönderir."
+
+#. module: altinkaya_purchase
+#: model_terms:ir.ui.view,arch_db:altinkaya_purchase.purchase_order_view_search_altinkaya
+#: model_terms:ir.ui.view,arch_db:altinkaya_purchase.view_purchase_order_filter_altinkaya
+msgid "No Approved Quotation / PI"
+msgstr "Onaylı Teklif / PI Yok"
+
+#. module: altinkaya_purchase
+#: model_terms:ir.ui.view,arch_db:altinkaya_purchase.purchase_order_view_search_altinkaya
+#: model_terms:ir.ui.view,arch_db:altinkaya_purchase.view_purchase_order_filter_altinkaya
+msgid "Orders confirmed since 21 December 2026, when the field was added"
+msgstr "Alanın eklendiği 21 Aralık 2026'dan bu yana onaylanan siparişler"
+
+#. module: altinkaya_purchase
+#: model_terms:ir.ui.view,arch_db:altinkaya_purchase.purchase_order_view_search_altinkaya
+#: model_terms:ir.ui.view,arch_db:altinkaya_purchase.view_purchase_order_filter_altinkaya
+msgid "With Approved Quotation / PI"
+msgstr "Onaylı Teklif / PI Var"

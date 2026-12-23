@@ -22,4 +22,81 @@
             </field>
         </field>
     </record>
+
+    <record id="purchase_order_tree_altinkaya" model="ir.ui.view">
+        <field name="name">purchase.order.tree.altinkaya</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_tree" />
+        <field name="arch" type="xml">
+            <field name="partner_ref" position="after">
+                <field name="approved_quote_attachment_id" optional="show" />
+            </field>
+        </field>
+    </record>
+
+    <record id="purchase_order_kpis_tree_altinkaya" model="ir.ui.view">
+        <field name="name">purchase.order.kpis.tree.altinkaya</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_kpis_tree" />
+        <field name="arch" type="xml">
+            <field name="partner_ref" position="after">
+                <field name="approved_quote_attachment_id" optional="show" />
+            </field>
+        </field>
+    </record>
+
+    <record id="purchase_order_view_tree_altinkaya" model="ir.ui.view">
+        <field name="name">purchase.order.view.tree.altinkaya</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_view_tree" />
+        <field name="arch" type="xml">
+            <field name="partner_ref" position="after">
+                <field name="approved_quote_attachment_id" optional="show" />
+            </field>
+        </field>
+    </record>
+
+    <record id="view_purchase_order_filter_altinkaya" model="ir.ui.view">
+        <field name="name">request.quotation.select.altinkaya</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.view_purchase_order_filter" />
+        <field name="arch" type="xml">
+            <xpath expr="//search/filter[@name='order_date']" position="before">
+                <filter
+                    name="approved_quote"
+                    string="With Approved Quotation / PI"
+                    domain="[('approved_quote_attachment_id', '!=', False)]"
+                />
+                <filter
+                    name="no_approved_quote"
+                    string="No Approved Quotation / PI"
+                    domain="[('state', 'in', ('purchase', 'done')), ('approved_quote_attachment_id', '=', False), ('date_approve', '&gt;=', '2026-12-21')]"
+                    help="Orders confirmed since 21 December 2026, when the field was added"
+                />
+                <separator />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_view_search_altinkaya" model="ir.ui.view">
+        <field name="name">purchase.order.select.altinkaya</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_view_search" />
+        <field name="arch" type="xml">
+            <xpath expr="//search/filter[@name='order_date']" position="before">
+                <filter
+                    name="approved_quote"
+                    string="With Approved Quotation / PI"
+                    domain="[('approved_quote_attachment_id', '!=', False)]"
+                />
+                <filter
+                    name="no_approved_quote"
+                    string="No Approved Quotation / PI"
+                    domain="[('state', 'in', ('purchase', 'done')), ('approved_quote_attachment_id', '=', False), ('date_approve', '&gt;=', '2026-12-21')]"
+                    help="Orders confirmed since 21 December 2026, when the field was added"
+                />
+                <separator />
+            </xpath>
+        </field>
+    </record>
 </odoo>
