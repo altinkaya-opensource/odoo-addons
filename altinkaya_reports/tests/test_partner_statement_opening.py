@@ -185,6 +185,32 @@ class TestPartnerStatementOpening(TransactionCase):
                         ),
                     )
 
+    def test_foreign_amounts_print_two_decimals(self):
+        """The narrow foreign columns do not follow the 4 decimals of a price."""
+        self.foreign.rounding = 0.0001
+        self._create_move(self.foreign, 1689.5207, 87995.88, "2026-02-01")
+        self._create_move(self.foreign, -42.8646, -2381.37, "2026-02-02")
+        self.env.flush_all()
+        lines = self.partner.with_context(
+            date_start="2026-02-01", date_end="2026-02-28", lang="tr_TR"
+        )._get_statement_data()[0]
+        for suffix, expected in (
+            ("", ["1.689,52", "1.689,52", "-42,86", "1.646,66", "1.646,66"]),
+            ("_en", ["1,689.52", "1,689.52", "-42.86", "1,646.66", "1,646.66"]),
+        ):
+            markup = self.env["ir.qweb"]._render(
+                f"altinkaya_reports.report_partner_statement{suffix}_currency_table",
+                {"o": self.partner, "x": lines, "user": self.env.user},
+            )
+            rows = html.fromstring(str(markup)).xpath(".//table//tr[td]")
+            cells = [row.xpath("./td")[4:6] for row in rows]
+            printed = [
+                cell.text_content().strip().replace("\ufeff", "")
+                for cell in [*cells[0], *cells[1], cells[2][1]]
+            ]
+            with self.subTest(template=suffix):
+                self.assertEqual(printed, expected)
+
     def test_debit_opening_in_xlsx_and_pdf_tables(self):
         self._check_opening(250.0, 30.0, 900.0)
 

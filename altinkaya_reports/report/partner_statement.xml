@@ -367,12 +367,12 @@
 
                     <td class="text-end">
                         <span
-                            t-out="account_currency.custom_format_amount(s['amount_currency'], with_symbol=False)"
+                            t-out="account_currency.custom_format_amount(round(s['amount_currency'], 2), with_symbol=False)"
                         />
                     </td>
                     <td class="text-end">
                         <span
-                            t-out="account_currency.custom_format_amount(s['currency_balance'], with_symbol=False)"
+                            t-out="account_currency.custom_format_amount(round(s['currency_balance'], 2), with_symbol=False)"
                         />
                     </td>
                     <td class="text-center" style="min-width:15px">
@@ -424,7 +424,7 @@
                 <td class="text-end" />
                 <td class="text-end">
                     <span
-                        t-out="account_currency.custom_format_amount(currency_toplamBakiye, with_symbol=False)"
+                        t-out="account_currency.custom_format_amount(round(currency_toplamBakiye, 2), with_symbol=False)"
                     />
                 </td>
                 <td class="text-center">
