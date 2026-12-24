@@ -195,10 +195,7 @@
                 <th>Balance</th>
                 <th />
             </tr>
-            <t
-                t-set="company_currency"
-                t-value="res_company.currency_id.with_context(lang='en_US')"
-            />
+            <t t-set="number_lang" t-value="env['res.lang']._lang_get(user.lang)" />
 
             <t t-set="toplamBakiye" t-value="0" />
             <t t-set="toplamBorc" t-value="0" />
@@ -224,17 +221,17 @@
                     </td>
                     <td class="text-end">
                         <span
-                            t-out="company_currency.custom_format_amount(s['debit'], with_symbol=False)"
+                            t-out="number_lang.format('%.2f', s['debit'],grouping=True, monetary=True)"
                         />
                     </td>
                     <td class="text-end">
                         <span
-                            t-out="company_currency.custom_format_amount(s['credit'], with_symbol=False)"
+                            t-out="number_lang.format('%.2f', s['credit'],grouping=True, monetary=True)"
                         />
                     </td>
                     <td class="text-end">
                         <span
-                            t-out="company_currency.custom_format_amount(s['balance'], with_symbol=False)"
+                            t-out="number_lang.format('%.2f', s['balance'],grouping=True, monetary=True)"
                         />
                         <!-- t-options='{"widget": "monetary", "display_currency": None}' -->
                     </td>
@@ -242,7 +239,7 @@
                         <span t-out="s['dc']" />
                     </td>
                     <t t-value="s['dc']" t-set="sdc" />
-                    <t t-value="s['balance']" t-set="toplamBakiye" />
+                    <t t-value="'%.2f' %s['balance']" t-set="toplamBakiye" />
                     <t t-set="toplamBorc" t-value="toplamBorc + s['debit']" />
                     <t t-set="toplamAlacak" t-value="toplamAlacak + s['credit']" />
                 </tr>
@@ -255,19 +252,13 @@
                     TOTAL
                 </td>
                 <td class="text-end">
-                    <span
-                        t-out="company_currency.custom_format_amount(toplamBorc, with_symbol=False)"
-                    />
+                    <span t-out="'{:,.2f}'.format(float(toplamBorc))" />
                 </td>
                 <td class="text-end">
-                    <span
-                        t-out="company_currency.custom_format_amount(toplamAlacak, with_symbol=False)"
-                    />
+                    <span t-out="'{:,.2f}'.format(float(toplamAlacak))" />
                 </td>
                 <td class="text-end">
-                    <span
-                        t-out="company_currency.custom_format_amount(toplamBakiye, with_symbol=False)"
-                    />
+                    <span t-out="'{:,.2f}'.format(float(toplamBakiye))" />
                 </td>
                 <td class="text-center">
                     <span t-out="sdc" />
@@ -304,14 +295,7 @@
                 </th>
                 <th />
             </tr>
-            <t
-                t-set="company_currency"
-                t-value="res_company.currency_id.with_context(lang='en_US')"
-            />
-            <t
-                t-set="account_currency"
-                t-value="company_currency.browse(x[0]['account_currency'])"
-            />
+            <t t-set="number_lang" t-value="env['res.lang']._lang_get(user.lang)" />
             <t t-set="toplamBakiye" t-value="0" />
             <t t-set="toplamBorc" t-value="0" />
             <t t-set="toplamAlacak" t-value="0" />
@@ -340,12 +324,12 @@
 
                     <td class="text-end">
                         <span
-                            t-out="account_currency.custom_format_amount(round(s['amount_currency'], 2), with_symbol=False)"
+                            t-out="number_lang.format('%.2f', s['amount_currency'],grouping=True, monetary=True)"
                         />
                     </td>
                     <td class="text-end">
                         <span
-                            t-out="account_currency.custom_format_amount(round(s['currency_balance'], 2), with_symbol=False)"
+                            t-out="number_lang.format('%.2f', s['currency_balance'],grouping=True, monetary=True)"
                         />
                     </td>
                     <td class="text-center" style="min-width:15px">
@@ -353,7 +337,7 @@
                     </td>
 
                     <t t-value="'D' if s['currency_dc'] == 'B' else 'C'" t-set="sdc" />
-                    <t t-value="s['balance']" t-set="toplamBakiye" />
+                    <t t-value="'%.2f' %s['balance']" t-set="toplamBakiye" />
                     <t t-set="toplamBorc" t-value="toplamBorc + s['debit']" />
                     <t t-set="toplamAlacak" t-value="toplamAlacak + s['credit']" />
 
@@ -361,7 +345,10 @@
                         t-value="'D' if s['currency_dc'] == 'B' else 'C'"
                         t-set="c_sdc"
                     />
-                    <t t-set="currency_toplamBakiye" t-value="s['currency_balance']" />
+                    <t
+                        t-set="currency_toplamBakiye"
+                        t-value="'%.2f' %s['currency_balance']"
+                    />
                     <t
                         t-set="currency_toplamBorc"
                         t-value="currency_toplamBorc + s['debit_currency']"
@@ -382,9 +369,7 @@
 
                 <td class="text-end" />
                 <td class="text-end">
-                    <span
-                        t-out="account_currency.custom_format_amount(round(currency_toplamBakiye, 2), with_symbol=False)"
-                    />
+                    <span t-out="'{:,.2f}'.format(float(currency_toplamBakiye))" />
                 </td>
                 <td class="text-center">
                     <span t-out="sdc" />

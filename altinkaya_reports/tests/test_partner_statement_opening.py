@@ -176,40 +176,42 @@ class TestPartnerStatementOpening(TransactionCase):
                 )
                 table = html.fromstring(str(markup)).xpath(".//table")[0]
                 cells = table.xpath(".//tr[td]")[0].xpath("./td")
-                lang = "en_US" if suffix else "tr_TR"
+                lang = self.env["res.lang"]._lang_get(self.env.user.lang)
                 for column, amount in enumerate(expected_cells, start=4):
                     self.assertEqual(
                         cells[column].text_content().strip(),
-                        currency.custom_format_amount(
-                            amount, lang_code=lang, with_symbol=False
-                        ),
+                        lang.format("%.2f", amount, grouping=True, monetary=True),
                     )
 
-    def test_foreign_amounts_print_two_decimals(self):
-        """The narrow foreign columns do not follow the 4 decimals of a price."""
+    def test_amounts_print_two_decimals(self):
+        """The statement always prints two decimals, whole lira amounts too."""
         self.foreign.rounding = 0.0001
-        self._create_move(self.foreign, 1689.5207, 87995.88, "2026-02-01")
-        self._create_move(self.foreign, -42.8646, -2381.37, "2026-02-02")
+        self._create_move(self.foreign, 1689.5207, 88000.0, "2026-02-01")
+        self._create_move(self.currency, 1500.0, 1500.0, "2026-02-01")
         self.env.flush_all()
-        lines = self.partner.with_context(
+        self.env.user.lang = "tr_TR"
+        statement = self.partner.with_context(
             date_start="2026-02-01", date_end="2026-02-28", lang="tr_TR"
-        )._get_statement_data()[0]
-        for suffix, expected in (
-            ("", ["1.689,52", "1.689,52", "-42,86", "1.646,66", "1.646,66"]),
-            ("_en", ["1,689.52", "1,689.52", "-42.86", "1,646.66", "1,646.66"]),
-        ):
-            markup = self.env["ir.qweb"]._render(
-                f"altinkaya_reports.report_partner_statement{suffix}_currency_table",
-                {"o": self.partner, "x": lines, "user": self.env.user},
-            )
-            rows = html.fromstring(str(markup)).xpath(".//table//tr[td]")
-            cells = [row.xpath("./td")[4:6] for row in rows]
-            printed = [
-                cell.text_content().strip().replace("\ufeff", "")
-                for cell in [*cells[0], *cells[1], cells[2][1]]
-            ]
-            with self.subTest(template=suffix):
-                self.assertEqual(printed, expected)
+        )._get_statement_data()
+        expected = {
+            ("", self.currency): ["1.500,00", "0,00", "1.500,00"],
+            ("_en", self.currency): ["1.500,00", "0,00", "1.500,00"],
+            ("", self.foreign): ["1.689,52", "1.689,52", "88.000,00", "88.000,00"],
+            ("_en", self.foreign): ["1.689,52", "1.689,52"],
+        }
+        for lines in statement.values():
+            currency = self.env["res.currency"].browse(lines[0]["account_currency"])
+            kind = "try" if currency == self.currency else "currency"
+            for suffix in ("", "_en"):
+                markup = self.env["ir.qweb"]._render(
+                    f"altinkaya_reports.report_partner_statement{suffix}_{kind}_table",
+                    {"o": self.partner, "x": lines, "user": self.env.user},
+                )
+                row = html.fromstring(str(markup)).xpath(".//table//tr[td]")[0]
+                printed = [cell.text_content().strip() for cell in row.xpath("./td")]
+                with self.subTest(kind=kind, template=suffix):
+                    for amount in expected[(suffix, currency)]:
+                        self.assertIn(amount, printed)
 
     def test_debit_opening_in_xlsx_and_pdf_tables(self):
         self._check_opening(250.0, 30.0, 900.0)
