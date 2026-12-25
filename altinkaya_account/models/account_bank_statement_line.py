@@ -61,6 +61,49 @@ class AccountBankStatementLine(models.Model):
             line = line.with_env(self.env)
         return super()._get_reconcile_line(line, kind, **kwargs)
 
+    def _get_bank_rate(self, currency):
+        """The rate the bank line is booked at, when it is in ``currency``.
+
+        The bank gave the foreign amount itself, so the reconcile widget must
+        split that amount instead of converting the balance again: a rate that
+        arrived after the import, or the partner's Currency Rate Field, would
+        settle another foreign amount than the one received.
+        """
+        liquidity_line = self._seek_for_lines()[0][:1]
+        if liquidity_line.currency_id != currency or not liquidity_line.balance:
+            return 0.0
+        return liquidity_line.amount_currency / liquidity_line.balance
+
+    @api.onchange(
+        "manual_account_id",
+        "manual_partner_id",
+        "manual_name",
+        "manual_amount",
+        "analytic_distribution",
+        "manual_amount_in_currency",
+    )
+    def _onchange_manual_reconcile_vals(self):
+        """
+        Overriden to convert a foreign amount typed on the line back with the
+        rate of the bank line, as `_get_manual_reconcile_vals` does.
+        """
+        currency = self.manual_in_currency_id
+        if (
+            currency
+            and currency != self.company_id.currency_id
+            and not self.manual_line_id
+            and currency.compare_amounts(
+                self.manual_amount_in_currency, self.previous_manual_amount_in_currency
+            )
+        ):
+            rate = self._get_bank_rate(currency)
+            if rate:
+                self.manual_amount = self.company_id.currency_id.round(
+                    self.manual_amount_in_currency / rate
+                )
+                self.previous_manual_amount_in_currency = self.manual_amount_in_currency
+        return super()._onchange_manual_reconcile_vals()
+
     def _get_manual_reconcile_vals(self):
         """
         Overriden to honor the account's own currency on manual/write-off
@@ -70,7 +113,8 @@ class AccountBankStatementLine(models.Model):
         and amount from the chosen account here. Fires on manual_account_id
         change via OCA's `_onchange_manual_reconcile_vals`, so changing the
         account re-derives the currency too. The amount is converted with the
-        Currency Rate Field of the line's partner.
+        rate of the bank line when it is in the account's currency, and with the
+        Currency Rate Field of the line's partner otherwise.
         """
         partner = self.manual_partner_id or self.partner_id
         if partner.property_rate_field not in (False, "rate"):
@@ -81,12 +125,18 @@ class AccountBankStatementLine(models.Model):
         if account_currency and account_currency != company_currency:
             vals["currency_id"] = company_currency.id
             vals["line_currency_id"] = account_currency.id
-            vals["currency_amount"] = company_currency._convert(
-                self.manual_amount,
-                account_currency,
-                self.company_id,
-                self.date,
-            )
+            rate = self._get_bank_rate(account_currency)
+            if rate:
+                vals["currency_amount"] = account_currency.round(
+                    self.manual_amount * rate
+                )
+            else:
+                vals["currency_amount"] = company_currency._convert(
+                    self.manual_amount,
+                    account_currency,
+                    self.company_id,
+                    self.date,
+                )
         return vals
 
     def _reconcile_bank_line_edit(self, data):
