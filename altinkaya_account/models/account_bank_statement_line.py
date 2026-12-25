@@ -61,6 +61,76 @@ class AccountBankStatementLine(models.Model):
             line = line.with_env(self.env)
         return super()._get_reconcile_line(line, kind, **kwargs)
 
+    def _get_booked_rate(self):
+        """
+        Company amount of one unit of the bank line's currency, as booked.
+
+        The rates table is not read again: the rate of the day can arrive after
+        the bank line, and the amount that the bank reported would change.
+        """
+        liquidity_lines, _suspense_lines, _other_lines = self._seek_for_lines()
+        bank_amount = self.amount_currency or self.amount
+        return bank_amount and sum(liquidity_lines.mapped("balance")) / bank_amount
+
+    def _get_manual_rate(self, currency):
+        """
+        Company amount of one unit of `currency` on the selected line, as booked
+        on its journal item or on the bank line. Only another currency takes the
+        rates table, with the Currency Rate Field of the line's partner.
+        """
+        item = self.manual_line_id
+        if item.currency_id == currency and item.amount_currency:
+            return item.balance / item.amount_currency
+        if currency == self._get_reconcile_currency():
+            booked_rate = self._get_booked_rate()
+            if booked_rate:
+                return booked_rate
+        partner = self.manual_partner_id or self.partner_id
+        if partner.property_rate_field not in (False, "rate"):
+            currency = currency.with_context(rate_type=partner.property_rate_field)
+        return currency._get_conversion_rate(
+            currency, self.company_id.currency_id, self.company_id, self.date
+        )
+
+    @api.onchange(
+        "manual_account_id",
+        "manual_partner_id",
+        "manual_name",
+        "manual_amount",
+        "analytic_distribution",
+        "manual_amount_in_currency",
+    )
+    def _onchange_manual_reconcile_vals(self):
+        """
+        Overriden to convert a typed amount only once. OCA converts a typed
+        foreign amount with the rates table and derives it again from the
+        result, and it does not touch the foreign amount when the company
+        amount is typed.
+        """
+        currency = self.manual_in_currency_id
+        company_currency = self.company_id.currency_id
+        line = next(
+            (
+                line
+                for line in self.reconcile_data_info.get("data", [])
+                if line["reference"] == self.manual_reference
+            ),
+            None,
+        )
+        if line and currency:
+            if currency.compare_amounts(
+                self.manual_amount_in_currency, self.previous_manual_amount_in_currency
+            ):
+                self.manual_amount = company_currency.round(
+                    self.manual_amount_in_currency * self._get_manual_rate(currency)
+                )
+            elif company_currency.compare_amounts(self.manual_amount, line["amount"]):
+                self.manual_amount_in_currency = currency.round(
+                    self.manual_amount / self._get_manual_rate(currency)
+                )
+            self.previous_manual_amount_in_currency = self.manual_amount_in_currency
+        return super()._onchange_manual_reconcile_vals()
+
     def _get_manual_reconcile_vals(self):
         """
         Overriden to honor the account's own currency on manual/write-off
@@ -69,25 +139,49 @@ class AccountBankStatementLine(models.Model):
         is created with an explicit currency_id), so we set the line currency
         and amount from the chosen account here. Fires on manual_account_id
         change via OCA's `_onchange_manual_reconcile_vals`, so changing the
-        account re-derives the currency too. The amount is converted with the
-        Currency Rate Field of the line's partner.
+        account re-derives the currency too.
+
+        The foreign amount of the bank and of a matched journal item is known,
+        so it is kept. Only an amount in another currency is converted, when it
+        does not have the rate of the line's partner yet.
         """
-        partner = self.manual_partner_id or self.partner_id
-        if partner.property_rate_field not in (False, "rate"):
-            self = self.with_context(rate_type=partner.property_rate_field)
         vals = super()._get_manual_reconcile_vals()
-        account_currency = self.manual_account_id.currency_id
+        if self.manual_line_id:
+            vals["currency_amount"] = self.manual_amount_in_currency
+            return vals
         company_currency = self.company_id.currency_id
-        if account_currency and account_currency != company_currency:
-            vals["currency_id"] = company_currency.id
-            vals["line_currency_id"] = account_currency.id
-            vals["currency_amount"] = company_currency._convert(
-                self.manual_amount,
-                account_currency,
-                self.company_id,
-                self.date,
+        bank_currency = self._get_reconcile_currency()
+        currency = self.manual_account_id.currency_id
+        if not currency or currency == company_currency:
+            currency = bank_currency
+        vals["currency_id"] = company_currency.id
+        vals["line_currency_id"] = currency.id
+        rate = self._get_manual_rate(currency)
+        if currency != self.manual_in_currency_id or (
+            currency != bank_currency
+            and company_currency.compare_amounts(
+                self.manual_amount, self.manual_amount_in_currency * rate
             )
+        ):
+            vals["currency_amount"] = currency.round(self.manual_amount / rate)
         return vals
+
+    def _reconcile_data_by_model(self, data, reconcile_model, reconcile_auxiliary_id):
+        """
+        Overriden to give the write-off lines the rate of the bank line.
+        """
+        new_data, reconcile_auxiliary_id = super()._reconcile_data_by_model(
+            data, reconcile_model, reconcile_auxiliary_id
+        )
+        booked_rate = self._get_booked_rate()
+        if booked_rate:
+            currency = self._get_reconcile_currency()
+            for line in new_data:
+                if line not in data:
+                    line["currency_amount"] = currency.round(
+                        line["amount"] / booked_rate
+                    )
+        return new_data, reconcile_auxiliary_id
 
     def _reconcile_bank_line_edit(self, data):
         """
