@@ -40,6 +40,22 @@ back from the machine — the tray only has to be brought to the opening.
 Buttons: a picking that touches Kardex cells shows *Call Kardex Trays* and *Send
 Trays Back*; a tray location shows *Bring Tray* and *Return Tray*.
 
+Machine state
+=============
+
+Every command is recorded in *Tray Calls* (Inventory, Configuration, Kardex): who sent
+it, when, how long the machine took and how it ended. The latest record is the machine's
+last known state, which ``stock.kardex.get_tray_status()`` returns to the mobile app. It
+covers commands sent through Odoo only. A tray called on the machine's own panel is
+unknown here.
+
+A machine takes one command at a time. While it moves a tray, a second one is refused
+with the name of the user who called it. JMIF itself would queue the second command and
+send the first tray away as soon as it arrives.
+
+*Test Connection* only opens a connection to the gateway. JMIF has no harmless command: a
+tray 0 request puts away the tray at the opening.
+
 Notes
 =====
 

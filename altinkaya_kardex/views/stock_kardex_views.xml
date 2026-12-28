@@ -96,6 +96,69 @@
         action="stock_kardex_action"
         sequence="10"
     />
+    <record id="stock_kardex_call_view_tree" model="ir.ui.view">
+        <field name="name">stock.kardex.call.tree</field>
+        <field name="model">stock.kardex.call</field>
+        <field name="arch" type="xml">
+            <tree create="false" edit="false" delete="false">
+                <field name="date_start" />
+                <field name="kardex_id" />
+                <field name="operation" />
+                <field name="shelf_no" />
+                <field name="tray_id" optional="show" />
+                <field name="user_id" />
+                <field name="duration" avg="Average Duration (s)" />
+                <field
+                    name="state"
+                    widget="badge"
+                    decoration-info="state == 'running'"
+                    decoration-success="state == 'done'"
+                    decoration-danger="state == 'failed'"
+                />
+                <field name="error" optional="show" />
+            </tree>
+        </field>
+    </record>
+
+    <record id="stock_kardex_call_view_search" model="ir.ui.view">
+        <field name="name">stock.kardex.call.search</field>
+        <field name="model">stock.kardex.call</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="kardex_id" />
+                <field name="shelf_no" />
+                <field name="user_id" />
+                <filter
+                    name="failed"
+                    string="Failed"
+                    domain="[('state', '=', 'failed')]"
+                />
+                <filter
+                    name="group_kardex"
+                    string="Kardex"
+                    context="{'group_by': 'kardex_id'}"
+                />
+                <filter
+                    name="group_user"
+                    string="Called By"
+                    context="{'group_by': 'user_id'}"
+                />
+            </search>
+        </field>
+    </record>
+
+    <record id="stock_kardex_call_action" model="ir.actions.act_window">
+        <field name="name">Tray Calls</field>
+        <field name="res_model">stock.kardex.call</field>
+        <field name="view_mode">tree</field>
+    </record>
+
+    <menuitem
+        id="menu_kardex_calls"
+        parent="menu_kardex_root"
+        action="stock_kardex_call_action"
+        sequence="30"
+    />
     <menuitem
         id="menu_kardex_tray_types"
         parent="menu_kardex_root"

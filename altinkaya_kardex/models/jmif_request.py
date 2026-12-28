@@ -71,24 +71,25 @@ JMIF_NUMERIC_FIELDS = (
 # operator confirms at the machine (jmif.HS.timeout = 360 s on the server).
 JMIF_BLOCKING_TIMEOUT = 360
 
-# Read timeout (s) for a fire-and-forget tray-browse call.
-# ponytail: a guess; tune to JMIF's queue-ack latency once on the real gateway.
-JMIF_TRAY_CALL_TIMEOUT = 2
-
 
 def _map_code(jmif_code):
     """Normalise a JMIF response code into the connector contract used by
-    stock.kardex._send: 0 success, -2 lost, -3 timeout, -4 hardware, -5 cancelled
-    (-1 refused is raised by request_operation on a ConnectionError)."""
+    stock.kardex._send: 0 success, -2 lost, -3 timeout, -4 hardware, -5 cancelled,
+    -6 busy, -7 unknown shelf (-1 refused is raised by request_operation on a
+    ConnectionError)."""
     if jmif_code == "0":
         return "0"
     if jmif_code == "104":  # execution timeout
         return "-3"
     if jmif_code == "107":  # process aborted
         return "-5"
+    if jmif_code == "103":  # machine busy until JMIF gave up
+        return "-6"
+    if jmif_code == "106":  # carrier in use or undefined
+        return "-7"
     if not jmif_code:  # empty body / lost response
         return "-2"
-    return "-4"  # 101/103/106/108/301/302... machine or request error
+    return "-4"  # 101/108/301/302... machine or request error
 
 
 class JmifRequest:
@@ -99,12 +100,11 @@ class JmifRequest:
     real outcome is the body ``code`` (0 ok, >=100 error). See the JMIF API docs.
     """
 
-    def __init__(self, ip, port, timeout=0, user=None, password=None, **options):
+    def __init__(self, ip, port, timeout=0, user=None, password=None):
         self.ip = ip
         self.port = int(port)
         self.timeout = float(timeout) if timeout else 0
         self._auth = (user, password) if user else None
-        self.ignore_response = options.get("ignore_response")
 
     def _prepare_payload(self, data):
         """Build the full 17-field JMIF telegram from a request dict.
@@ -133,11 +133,7 @@ class JmifRequest:
         payload = self._prepare_payload(data)
         task_id = payload.get("hostId")
         url = f"http://{self.ip}:{self.port}/"
-        timeout = (
-            JMIF_TRAY_CALL_TIMEOUT
-            if self.ignore_response
-            else (self.timeout or JMIF_BLOCKING_TIMEOUT)
-        )
+        timeout = self.timeout or JMIF_BLOCKING_TIMEOUT
         _logger.info("JMIF request to %s: %s", url, payload)
         try:
             response = requests.post(
@@ -146,8 +142,7 @@ class JmifRequest:
         except requests.exceptions.ConnectionError:
             return {"code": "-1", "task_id": task_id}
         except requests.exceptions.Timeout:
-            # A tray-browse call doesn't wait for the operator; JMIF still runs it.
-            return {"code": "0" if self.ignore_response else "-3", "task_id": task_id}
+            return {"code": "-3", "task_id": task_id}
         return self._parse_response(response, data, task_id)
 
     def _parse_response(self, response, data, task_id):

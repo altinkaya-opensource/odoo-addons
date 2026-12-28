@@ -16,6 +16,13 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: altinkaya_kardex
+#. odoo-python
+#: code:addons/altinkaya_kardex/models/stock_kardex.py:0
+#, python-format
+msgid "%(machine)s is moving a tray for %(user)s. Try again when it stops."
+msgstr "%(machine)s şu an %(user)s için raf taşıyor. Durunca tekrar deneyin."
+
+#. module: altinkaya_kardex
 #: model:ir.model.constraint,message:altinkaya_kardex.constraint_stock_kardex_location_id_unique
 msgid "A Kardex is already linked to this location."
 msgstr "Bu konuma zaten bir Kardex bağlı."
@@ -52,6 +59,11 @@ msgid "Archived"
 msgstr "Arşivlenmiş"
 
 #. module: altinkaya_kardex
+#: model_terms:ir.ui.view,arch_db:altinkaya_kardex.stock_kardex_call_view_tree
+msgid "Average Duration (s)"
+msgstr "Ortalama Süre (sn)"
+
+#. module: altinkaya_kardex
 #: model:ir.model.fields,help:altinkaya_kardex.field_stock_location_tray_type__code
 msgid "Barcode used to pick this tray type"
 msgstr "Bu raf tipini seçmek için barkod"
@@ -62,6 +74,7 @@ msgid "Bring"
 msgstr "Getir"
 
 #. module: altinkaya_kardex
+#: model:ir.model.fields.selection,name:altinkaya_kardex.selection__stock_kardex_call__operation__bring
 #: model_terms:ir.ui.view,arch_db:altinkaya_kardex.stock_location_view_form_kardex
 msgid "Bring Tray"
 msgstr "Rafı Getir"
@@ -75,6 +88,17 @@ msgstr "Dolap No"
 #: model_terms:ir.ui.view,arch_db:altinkaya_kardex.stock_picking_view_form_kardex
 msgid "Call Kardex Trays"
 msgstr "Kardex Raflarını Çağır"
+
+#. module: altinkaya_kardex
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__user_id
+#: model_terms:ir.ui.view,arch_db:altinkaya_kardex.stock_kardex_call_view_search
+msgid "Called By"
+msgstr "Çağıran"
+
+#. module: altinkaya_kardex
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__date_start
+msgid "Called On"
+msgstr "Çağrılma Zamanı"
 
 #. module: altinkaya_kardex
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location__cell_cols
@@ -160,12 +184,14 @@ msgstr "Bekleyen Değişiklik Setlerini Say"
 
 #. module: altinkaya_kardex
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex__create_uid
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__create_uid
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location_tray_type__create_uid
 msgid "Created by"
 msgstr "Oluşturan"
 
 #. module: altinkaya_kardex
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex__create_date
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__create_date
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location_tray_type__create_date
 msgid "Created on"
 msgstr "Oluşturulma"
@@ -187,14 +213,41 @@ msgstr "Raf derinliği (mm)"
 
 #. module: altinkaya_kardex
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex__display_name
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__display_name
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location_tray_type__display_name
 msgid "Display Name"
 msgstr "Görünen Ad"
 
 #. module: altinkaya_kardex
+#: model:ir.model.fields.selection,name:altinkaya_kardex.selection__stock_kardex_call__state__done
+msgid "Done"
+msgstr "Tamamlandı"
+
+#. module: altinkaya_kardex
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__duration
+msgid "Duration (s)"
+msgstr "Süre (sn)"
+
+#. module: altinkaya_kardex
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location__empty_cells
 msgid "Empty Cells"
 msgstr "Boş Hücre"
+
+#. module: altinkaya_kardex
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__error
+msgid "Error"
+msgstr "Hata"
+
+#. module: altinkaya_kardex
+#: model:ir.model.fields.selection,name:altinkaya_kardex.selection__stock_kardex_call__state__failed
+#: model_terms:ir.ui.view,arch_db:altinkaya_kardex.stock_kardex_call_view_search
+msgid "Failed"
+msgstr "Başarısız"
+
+#. module: altinkaya_kardex
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__date_end
+msgid "Finished On"
+msgstr "Bitiş Zamanı"
 
 #. module: altinkaya_kardex
 #: model_terms:ir.ui.view,arch_db:altinkaya_kardex.stock_location_view_search_kardex
@@ -232,6 +285,7 @@ msgstr ""
 
 #. module: altinkaya_kardex
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex__id
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__id
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location_tray_type__id
 msgid "ID"
 msgstr ""
@@ -277,8 +331,10 @@ msgid "Jmif User"
 msgstr "JMIF Kullanıcı"
 
 #. module: altinkaya_kardex
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__kardex_id
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location__kardex_ids
 #: model:ir.ui.menu,name:altinkaya_kardex.menu_kardex_root
+#: model_terms:ir.ui.view,arch_db:altinkaya_kardex.stock_kardex_call_view_search
 msgid "Kardex"
 msgstr ""
 
@@ -328,6 +384,11 @@ msgid "Kardex Tray"
 msgstr "Kardex Rafı"
 
 #. module: altinkaya_kardex
+#: model:ir.model,name:altinkaya_kardex.model_stock_kardex_call
+msgid "Kardex Tray Call"
+msgstr "Kardex Raf Çağrısı"
+
+#. module: altinkaya_kardex
 #: model:ir.model,name:altinkaya_kardex.model_stock_location_tray_type
 msgid "Kardex Tray Type"
 msgstr "Kardex Raf Tipi"
@@ -357,18 +418,21 @@ msgstr "Kardex raf düzeni"
 
 #. module: altinkaya_kardex
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex____last_update
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call____last_update
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location_tray_type____last_update
 msgid "Last Modified on"
 msgstr "Son Değişiklik"
 
 #. module: altinkaya_kardex
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex__write_uid
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__write_uid
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location_tray_type__write_uid
 msgid "Last Updated by"
 msgstr "Son Güncelleyen"
 
 #. module: altinkaya_kardex
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex__write_date
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__write_date
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location_tray_type__write_date
 msgid "Last Updated on"
 msgstr "Son Güncelleme"
@@ -411,6 +475,11 @@ msgid "Merge mode"
 msgstr ""
 
 #. module: altinkaya_kardex
+#: model:ir.model.fields.selection,name:altinkaya_kardex.selection__stock_kardex_call__state__running
+msgid "Moving"
+msgstr "Hareket Ediyor"
+
+#. module: altinkaya_kardex
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex__name
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location_tray_type__name
 msgid "Name"
@@ -434,10 +503,22 @@ msgstr ""
 
 #. module: altinkaya_kardex
 #. odoo-python
+#: code:addons/altinkaya_kardex/models/stock_kardex.py:0
+#, python-format
+msgid "Odoo stopped during the move."
+msgstr "Hareket sırasında Odoo durdu."
+
+#. module: altinkaya_kardex
+#. odoo-python
 #: code:addons/altinkaya_kardex/models/stock_location.py:0
 #, python-format
 msgid "Only 1x1 cells can be merged. Split them first."
 msgstr "Yalnızca 1x1 hücreler birleştirilebilir. Önce ayırın."
+
+#. module: altinkaya_kardex
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__operation
+msgid "Operation"
+msgstr "İşlem"
 
 #. module: altinkaya_kardex
 #: model_terms:ir.ui.view,arch_db:altinkaya_kardex.stock_location_tray_type_view_form
@@ -484,6 +565,11 @@ msgid "Select at least two cells to merge."
 msgstr "Birleştirmek için en az iki hücre seçin."
 
 #. module: altinkaya_kardex
+#: model:ir.model.fields.selection,name:altinkaya_kardex.selection__stock_kardex_call__operation__return
+msgid "Send Tray Back"
+msgstr "Rafı Geri Gönder"
+
+#. module: altinkaya_kardex
 #: model_terms:ir.ui.view,arch_db:altinkaya_kardex.stock_picking_view_form_kardex
 msgid "Send Trays Back"
 msgstr "Rafları Geri Gönder"
@@ -507,12 +593,14 @@ msgid "Set the shelf number on tray %s first."
 msgstr "Önce %s rafının raf numarasını girin."
 
 #. module: altinkaya_kardex
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__shelf_no
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location__shelf_no
 msgid "Shelf No"
 msgstr "Raf No"
 
 #. module: altinkaya_kardex
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex__smart_search
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__smart_search
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location__smart_search
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location_tray_type__smart_search
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_picking__smart_search
@@ -525,6 +613,11 @@ msgstr "Akıllı Arama"
 #, python-format
 msgid "Split"
 msgstr "Ayır"
+
+#. module: altinkaya_kardex
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__state
+msgid "State"
+msgstr "Durum"
 
 #. module: altinkaya_kardex
 #: model:ir.model,name:altinkaya_kardex.model_stock_location
@@ -555,8 +648,19 @@ msgstr "Kardex görevi yapamadı. Makinede arıza var mı kontrol edin."
 #. odoo-python
 #: code:addons/altinkaya_kardex/models/stock_kardex.py:0
 #, python-format
-msgid "The Kardex operation timed out."
-msgstr "Kardex işlemi zaman aşımına uğradı."
+msgid ""
+"The Kardex didn't confirm the tray in time. The tray may already be at the "
+"opening, waiting for someone at the machine."
+msgstr ""
+"Kardex rafın geldiğini zamanında onaylamadı. Raf gelmiş, makine başında "
+"birini bekliyor olabilir."
+
+#. module: altinkaya_kardex
+#. odoo-python
+#: code:addons/altinkaya_kardex/models/stock_kardex.py:0
+#, python-format
+msgid "The Kardex doesn't know this shelf, or the shelf is in use."
+msgstr "Kardex bu rafı tanımıyor ya da raf kullanımda."
 
 #. module: altinkaya_kardex
 #. odoo-python
@@ -580,11 +684,23 @@ msgstr ""
 #. odoo-python
 #: code:addons/altinkaya_kardex/models/stock_kardex.py:0
 #, python-format
+msgid ""
+"The Kardex stayed busy and didn't take the call. Check whether the machine "
+"is waiting for someone at the opening."
+msgstr ""
+"Kardex meşgul kaldı ve çağrıyı almadı. Makine başında birini bekliyor "
+"olabilir, kontrol edin."
+
+#. module: altinkaya_kardex
+#. odoo-python
+#: code:addons/altinkaya_kardex/models/stock_kardex.py:0
+#, python-format
 msgid "The connection to the Kardex was refused."
 msgstr "Kardex bağlantısı reddedildi."
 
 #. module: altinkaya_kardex
 #: model:ir.model.fields,help:altinkaya_kardex.field_stock_kardex__count_pending_changeset_changes
+#: model:ir.model.fields,help:altinkaya_kardex.field_stock_kardex_call__count_pending_changeset_changes
 #: model:ir.model.fields,help:altinkaya_kardex.field_stock_location__count_pending_changeset_changes
 #: model:ir.model.fields,help:altinkaya_kardex.field_stock_location_tray_type__count_pending_changeset_changes
 #: model:ir.model.fields,help:altinkaya_kardex.field_stock_picking__count_pending_changeset_changes
@@ -660,6 +776,11 @@ msgid "Transfer"
 msgstr "Teslimat"
 
 #. module: altinkaya_kardex
+#: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_kardex_call__tray_id
+msgid "Tray"
+msgstr "Raf"
+
+#. module: altinkaya_kardex
 #. odoo-python
 #: code:addons/altinkaya_kardex/models/stock_location.py:0
 #, python-format
@@ -669,6 +790,12 @@ msgid ""
 msgstr ""
 "%s rafının zaten oluşturulmuş hücreleri var. Tipini değiştirmek için "
 "arşivleyip yeni bir raf oluşturun."
+
+#. module: altinkaya_kardex
+#: model:ir.actions.act_window,name:altinkaya_kardex.stock_kardex_call_action
+#: model:ir.ui.menu,name:altinkaya_kardex.menu_kardex_calls
+msgid "Tray Calls"
+msgstr "Raf Çağrıları"
 
 #. module: altinkaya_kardex
 #: model:ir.model.fields,field_description:altinkaya_kardex.field_stock_location__tray_cell_contains_stock
@@ -738,6 +865,13 @@ msgid ""
 msgstr ""
 "Bir raf tarafından kullanılan raf tipinin satır/sütununu değiştiremezsiniz. "
 "Yeni bir raf tipi oluşturun."
+
+#. module: altinkaya_kardex
+#. odoo-python
+#: code:addons/altinkaya_kardex/models/stock_kardex.py:0
+#, python-format
+msgid "another user"
+msgstr "başka bir kullanıcı"
 
 #. module: altinkaya_kardex
 #: model_terms:ir.ui.view,arch_db:altinkaya_kardex.stock_kardex_view_form

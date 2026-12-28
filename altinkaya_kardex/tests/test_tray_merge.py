@@ -47,7 +47,7 @@ class TestTrayMerge(TransactionCase):
         matrix = self.tray.tray_matrix
         ref = next(c["cell_ref"] for c in matrix["cells"] if c["id"] == anchor.id)
         self.assertEqual(ref, "1-2")
-        self.assertIn("Goz:1-2", anchor.kardex_label_line)
+        self.assertIn("Sira:1-2", anchor.kardex_label_line)
 
         anchor.action_split_cell()
         self.assertEqual(len(self.tray.child_ids.filtered("active")), 16)

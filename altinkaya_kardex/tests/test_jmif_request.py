@@ -58,6 +58,8 @@ class TestJmifRequest(TransactionCase):
         self.assertEqual(_map_code("0"), "0")
         self.assertEqual(_map_code("104"), "-3")
         self.assertEqual(_map_code("107"), "-5")
+        self.assertEqual(_map_code("103"), "-6")
+        self.assertEqual(_map_code("106"), "-7")
         self.assertEqual(_map_code("101"), "-4")
         self.assertEqual(_map_code(""), "-2")
 
