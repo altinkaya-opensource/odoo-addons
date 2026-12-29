@@ -1760,11 +1760,28 @@ msgid "Selected invoices and payments must use the same receivable accounts."
 msgstr "Fatura ve ödemeler aynı alacak hesabını kullanmalıdır."
 
 #. module: altinkaya_account
+#. odoo-python
+#: code:addons/altinkaya_account/models/account_move.py:0
+#, python-format
+msgid "Shipment already sent to the carrier"
+msgstr "Gönderi kargo firmasına zaten iletildi"
+
+#. module: altinkaya_account
 #: model:ir.model.fields,field_description:altinkaya_account.field_account_bank_statement_line__address_contact_id
 #: model:ir.model.fields,field_description:altinkaya_account.field_account_move__address_contact_id
 #: model:ir.model.fields,field_description:altinkaya_account.field_account_payment__address_contact_id
 msgid "Shipping Address"
 msgstr "Teslimat Adresi"
+
+#. module: altinkaya_account
+#. odoo-python
+#: code:addons/altinkaya_account/models/account_move.py:0
+#, python-format
+msgid ""
+"Shipping address changed from %(frm)s to %(to)s through invoice by %(user)s"
+msgstr ""
+"Teslimat adresi %(user)s tarafından fatura yoluyla %(frm)s iken %(to)s olarak "
+"değiştirildi"
 
 #. module: altinkaya_account
 #: model:ir.model.fields,help:altinkaya_account.field_account_move_line__journal_code
@@ -1935,6 +1952,19 @@ msgstr "Teslimat Kısaltması"
 #: model:ir.model.fields,field_description:altinkaya_account.field_account_payment__z_tevkifatli_mi
 msgid "Tevkifatlı"
 msgstr "Tevkifatlı"
+
+#. module: altinkaya_account
+#. odoo-python
+#: code:addons/altinkaya_account/models/account_move.py:0
+#, python-format
+msgid ""
+"The carrier already has %(pickings)s with the address of %(address)s. Changing "
+"the invoice does not change the shipment: ask the carrier to correct the "
+"address."
+msgstr ""
+"%(pickings)s, %(address)s adresiyle kargo firmasına zaten iletildi. Faturayı "
+"değiştirmek gönderiyi değiştirmez: adresin düzeltilmesini kargo firmasından "
+"isteyin."
 
 #. module: altinkaya_account
 #: model:ir.model.fields,help:altinkaya_account.field_product_pricelist__invoice_currency_id

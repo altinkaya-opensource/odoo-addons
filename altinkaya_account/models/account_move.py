@@ -243,6 +243,66 @@ class AccountMove(models.Model):
                 )
         return res
 
+    @api.onchange("address_contact_id")
+    def _onchange_address_contact_id(self):
+        """Warn when the carrier already has the shipment with another address."""
+        shipped_pickings = self._origin._get_outgoing_pickings().filtered(
+            lambda picking: (
+                picking.carrier_tracking_ref
+                and picking.partner_id != self.address_contact_id
+            )
+        )
+        if not self.address_contact_id or not shipped_pickings:
+            return {}
+        return {
+            "warning": {
+                "title": _("Shipment already sent to the carrier"),
+                "message": _(
+                    "The carrier already has %(pickings)s with the address of "
+                    "%(address)s. Changing the invoice does not change the "
+                    "shipment: ask the carrier to correct the address.",
+                    pickings=", ".join(shipped_pickings.mapped("name")),
+                    address=", ".join(
+                        shipped_pickings.partner_id.mapped("display_name")
+                    ),
+                ),
+            }
+        }
+
+    def write(self, vals):
+        res = super().write(vals)
+        if vals.get("address_contact_id"):
+            self._update_picking_shipping_address()
+        return res
+
+    def _get_outgoing_pickings(self):
+        """Return the pickings that these invoices ship."""
+        return self.filtered(
+            lambda move: move.move_type in ("out_invoice", "in_refund")
+        ).picking_ids.filtered(lambda picking: picking.picking_type_code == "outgoing")
+
+    def _update_picking_shipping_address(self):
+        """Carry a draft invoice's shipping address to its unshipped pickings.
+
+        Carriers take the recipient from the picking, whose address is
+        read-only for users once it is done.
+        """
+        for move in self.filtered(lambda move: move.state == "draft"):
+            address = move.address_contact_id
+            for picking in move._get_outgoing_pickings():
+                if picking.carrier_tracking_ref or picking.partner_id == address:
+                    continue
+                picking.message_post(
+                    body=_(
+                        "Shipping address changed from %(frm)s to %(to)s through "
+                        "invoice by %(user)s",
+                        frm=picking.partner_id.display_name,
+                        to=address.display_name,
+                        user=self.env.user.name,
+                    )
+                )
+                picking.partner_id = address
+
     def action_post(self):
         res = super().action_post()
         user = self.env.user
