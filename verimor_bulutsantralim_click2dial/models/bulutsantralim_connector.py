@@ -12,7 +12,7 @@ from odoo import _, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 _logger = logging.getLogger(__name__)
-BULUTSANTRALIM_ENDPOINT = "http://api.bulutsantralim.com"
+BULUTSANTRALIM_ENDPOINT = "https://api.bulutsantralim.com"
 
 
 class BulutsantralimConnector(models.Model):
@@ -50,15 +50,18 @@ class BulutsantralimConnector(models.Model):
     ]
 
     def _start_call_verimor(self, number, caller):
-        params = {
-            "key": self.api_key,
+        payload = {
             "extension": caller,
             "destination": number,
             "manual_answer": self.manual_answer,
             "timeout": self.call_timeout,
         }
-        r = requests.get(
-            f"{BULUTSANTRALIM_ENDPOINT}/originate", params=params, timeout=10
+        # Verimor reads the key only from the query string, also for POST.
+        r = requests.post(
+            f"{BULUTSANTRALIM_ENDPOINT}/originate",
+            params={"key": self.api_key},
+            json=payload,
+            timeout=10,
         )
         if r.status_code != 200:
             if r.text == "USER_BUSY":
