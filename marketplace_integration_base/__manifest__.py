@@ -3,7 +3,7 @@
 
 {
     "name": "Marketplace Integration Base",
-    "version": "16.0.1.1.2",
+    "version": "16.0.1.1.3",
     "category": "Sales/Sales",
     "summary": "Shared helpers for marketplace integration modules",
     "author": "Ahmet Yigit Budak, Altinkaya Enclosures",
@@ -20,6 +20,7 @@
         "delivery",
         "delivery_state",
         "queue_job",
+        "l10n_tr_account_einvoice_base",
     ],
     "data": ["security/security.xml", "views/menus.xml"],
     "installable": True,

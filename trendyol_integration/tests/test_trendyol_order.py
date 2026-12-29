@@ -10,6 +10,8 @@ from odoo import fields
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 
+from odoo.addons.queue_job.tests.common import trap_jobs
+
 from .common import TrendyolTestCase
 
 
@@ -64,6 +66,18 @@ class TestTrendyolOrder(TrendyolTestCase):
         )
         self.assertEqual(imported, partner)
         self.assertEqual(partner.trendyol_customer_id, "987654321")
+
+    def test_confirm_queues_the_einvoice_registration_check(self):
+        sale, _order = self._create_sale_and_order(package_id="VKN-CHECK")
+        partner = sale.partner_id
+        partner.with_context(no_vat_validation=True).vat = "9999999905"
+        sale.ignore_exception = True
+
+        with trap_jobs() as trap:
+            sale.with_context(bypass_risk=True).action_confirm()
+
+        self.assertIn(sale.state, ("sale", "done"))
+        trap.assert_jobs_count(1, only=partner.check_einvoice_registered_user)
 
     def test_customer_identity_refresh_preserves_corrected_order_partners(self):
         sale, order = self._create_sale_and_order(package_id="CUSTOMER-REFRESH")
