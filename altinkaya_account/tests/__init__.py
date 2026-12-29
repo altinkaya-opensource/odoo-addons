@@ -9,3 +9,4 @@ from . import test_partner_statement_balance
 from . import test_move_line_change_account
 from . import test_auto_reconcile_currency
 from . import test_reconcile_bank_currency
+from . import test_invoice_shipping_address

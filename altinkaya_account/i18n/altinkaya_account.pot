@@ -1720,10 +1720,25 @@ msgid "Selected invoices and payments must use the same receivable accounts."
 msgstr ""
 
 #. module: altinkaya_account
+#. odoo-python
+#: code:addons/altinkaya_account/models/account_move.py:0
+#, python-format
+msgid "Shipment already sent to the carrier"
+msgstr ""
+
+#. module: altinkaya_account
 #: model:ir.model.fields,field_description:altinkaya_account.field_account_bank_statement_line__address_contact_id
 #: model:ir.model.fields,field_description:altinkaya_account.field_account_move__address_contact_id
 #: model:ir.model.fields,field_description:altinkaya_account.field_account_payment__address_contact_id
 msgid "Shipping Address"
+msgstr ""
+
+#. module: altinkaya_account
+#. odoo-python
+#: code:addons/altinkaya_account/models/account_move.py:0
+#, python-format
+msgid ""
+"Shipping address changed from %(frm)s to %(to)s through invoice by %(user)s"
 msgstr ""
 
 #. module: altinkaya_account
@@ -1894,6 +1909,16 @@ msgstr ""
 #: model:ir.model.fields,field_description:altinkaya_account.field_account_move__z_tevkifatli_mi
 #: model:ir.model.fields,field_description:altinkaya_account.field_account_payment__z_tevkifatli_mi
 msgid "Tevkifatlı"
+msgstr ""
+
+#. module: altinkaya_account
+#. odoo-python
+#: code:addons/altinkaya_account/models/account_move.py:0
+#, python-format
+msgid ""
+"The carrier already has %(pickings)s with the address of %(address)s. Changing "
+"the invoice does not change the shipment: ask the carrier to correct the "
+"address."
 msgstr ""
 
 #. module: altinkaya_account
