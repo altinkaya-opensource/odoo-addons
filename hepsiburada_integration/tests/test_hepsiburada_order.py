@@ -3,6 +3,8 @@
 
 from types import SimpleNamespace
 
+from odoo.addons.queue_job.tests.common import trap_jobs
+
 from .common import HepsiburadaCommon
 
 
@@ -26,6 +28,25 @@ class TestHepsiburadaOrder(HepsiburadaCommon):
                 "hb_status": hb_status,
             }
         )
+
+    def _confirm_like_the_import(self, order_number, vat):
+        sale = self._create_binding(order_number).odoo_id
+        sale.partner_id.with_context(no_vat_validation=True).vat = vat
+        sale.ignore_exception = True
+        with trap_jobs() as trap:
+            sale.with_context(bypass_risk=True).action_confirm()
+        self.assertIn(sale.state, ("sale", "done"))
+        return sale.partner_id, trap
+
+    def test_confirm_queues_the_einvoice_registration_check(self):
+        partner, trap = self._confirm_like_the_import("ORDER-VKN", "9999999905")
+
+        trap.assert_jobs_count(1, only=partner.check_einvoice_registered_user)
+
+    def test_confirm_skips_the_check_for_the_placeholder_vat(self):
+        partner, trap = self._confirm_like_the_import("ORDER-TCKN", "11111111111")
+
+        trap.assert_jobs_count(0, only=partner.check_einvoice_registered_user)
 
     def test_prepare_line_values_matches_bracketed_merchant_sku(self):
         product = self.env["product.product"].create(
