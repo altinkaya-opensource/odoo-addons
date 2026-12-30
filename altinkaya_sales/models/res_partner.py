@@ -92,7 +92,9 @@ class ResPartner(models.Model):
             if "country_id" not in vals or not vals.get("country_id"):
                 vals["country_id"] = self.env.company.country_id.id
 
-        return super().create(vals_list)
+        partners = super().create(vals_list)
+        partners._replace_default_accounts()
+        return partners
 
     def write(self, vals):
         result = super().write(vals)
@@ -107,6 +109,22 @@ class ResPartner(models.Model):
                 if children:
                     children.write({"user_id": vals["user_id"]})
         return result
+
+    def _replace_default_accounts(self):
+        """Give new partners the accounts of their country.
+
+        create() writes the default accounts after _check_country_accounts() ran
+        for the new country, so run it again for the partners that ended up on
+        the defaults. Other accounts were chosen by the user and stay.
+        """
+        defaults = self.default_get(
+            ["property_account_receivable_id", "property_account_payable_id"]
+        )
+        self.filtered(
+            lambda partner: all(
+                partner[name].id == account_id for name, account_id in defaults.items()
+            )
+        )._check_country_accounts()
 
     @api.constrains("country_id")
     def _check_country_accounts(self):
