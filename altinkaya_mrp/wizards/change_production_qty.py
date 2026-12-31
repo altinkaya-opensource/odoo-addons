@@ -63,7 +63,12 @@ class ChangeProductionQty(models.TransientModel):
             for dest_move in production.move_dest_ids:
                 next_moves = _get_next_moves(dest_move)
                 if next_moves:
+                    # A component move of another production keeps its quantity:
+                    # the bill of materials of that production decides it.
                     next_moves.filtered(
-                        lambda m: m.product_id == production.product_id
+                        lambda m: (
+                            m.product_id == production.product_id
+                            and not m.raw_material_production_id
+                        )
                     ).write({"product_uom_qty": wizard.product_qty})
         return res
