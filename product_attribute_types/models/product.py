@@ -5,10 +5,13 @@
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
 import logging
+import re
 
 from odoo import api, fields, models
 
 _logger = logging.getLogger(__name__)
+
+NUMBER_PATTERN = re.compile(r"\d+(?:[.,]\d+)?")
 
 
 class ProductAttribute(models.Model):
@@ -82,28 +85,20 @@ class ProductAttributeValue(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        create_vals = super().create(vals_list)
-        for record, vals in zip(create_vals, vals_list, strict=False):
-            if vals.get("name", False):
-                if record.attr_type == "numeric":
-                    if record.numeric_value == 0.0:
-                        try:
-                            record.numeric_value = float(
-                                (
-                                    "".join(
-                                        [
-                                            c
-                                            for c in vals.get("name", "")
-                                            if c in "1234567890,."
-                                        ]
-                                    )
-                                ).replace(",", ".")
-                            )
-                        except Exception as exc:
-                            _logger.error(
-                                "Error converting attribute value %s to numeric: %s",
-                                vals.get("name", ""),
-                                exc,
-                            )
+        values = super().create(vals_list)
+        values._fill_numeric_value()
+        return values
 
-        return create_vals
+    def _fill_numeric_value(self):
+        """Read the missing number of numeric values from their name.
+
+        The name is read from the record: "Create and Edit" sends it as
+        ``default_name`` in the context, not in the values. A name with more
+        than one number, such as "6-16 mm", has no single value and is skipped.
+        """
+        for value in self:
+            if value.attr_type != "numeric" or value.numeric_value:
+                continue
+            numbers = NUMBER_PATTERN.findall(value.name or "")
+            if len(numbers) == 1:
+                value.numeric_value = float(numbers[0].replace(",", "."))

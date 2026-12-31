@@ -17,7 +17,7 @@
 
 {
     "name": "Product Attribute Types",
-    "version": "16.0.1.0.0",
+    "version": "16.0.1.0.1",
     "license": "AGPL-3",
     "depends": [
         "product",
