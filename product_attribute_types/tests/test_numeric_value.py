@@ -19,6 +19,23 @@ class TestNumericValue(TransactionCase):
 
         self.assertEqual(self.attribute.value_ids.numeric_value, 17.7)
 
+    def test_create_and_edit_value_gets_its_number(self):
+        """The "Create and Edit" dialog sends the name in the context only."""
+        value = (
+            self.env["product.attribute.value"]
+            .with_context(
+                default_attribute_id=self.attribute.id, default_name="553,5 mm"
+            )
+            .create({})
+        )
+
+        self.assertEqual(value.numeric_value, 553.5)
+
+    def test_range_name_has_no_number(self):
+        self.attribute.write({"value_ids": [(0, 0, {"name": "6-16 mm"})]})
+
+        self.assertFalse(self.attribute.value_ids.numeric_value)
+
     def test_onchange_with_empty_name_logs_nothing(self):
         value = self.env["product.attribute.value"].new(
             {"attribute_id": self.attribute.id, "name": False}
