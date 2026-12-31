@@ -8,6 +8,7 @@ import {registry} from "@web/core/registry";
 import {rpcService} from "@web/core/network/rpc_service";
 import {session} from "@web/session";
 
+const badgeSettings = registry.category("altinkaya_menu_badges");
 const COUNT_LIMIT = 100;
 const CACHE_MS = 180000;
 const MUTATIONS = new Set([
@@ -58,6 +59,10 @@ async function countMenu(env, item, domain, entry) {
       return orm.silent.searchCount(resModel, filter, {limit: COUNT_LIMIT});
     }
   }
+  const countMethod = badgeSettings.get(item.xmlid, {}).countMethod;
+  if (countMethod) {
+    return orm.silent.call(resModel, countMethod, [], {limit: COUNT_LIMIT});
+  }
   const {context, views} = target;
   if (!views?.some(([, type]) => type === "list")) return 0;
 
@@ -96,9 +101,16 @@ export const menuBadgeService = {
     const cache = new Map();
     const watched = new Map();
 
-    /** Sum enabled submenus even when the parent has its own action. */
+    /** An app with overlapping lists can choose one child for its total. */
     function leaves(item) {
       if (!enabled.has(item.id)) return [];
+      const childXmlid = badgeSettings.get(item.xmlid, {}).child;
+      if (childXmlid) {
+        const child = item.children
+          .map((id) => menu.getMenu(id))
+          .find((menuItem) => menuItem.xmlid === childXmlid);
+        return child ? leaves(child) : [];
+      }
       if (item.children.length) {
         return item.children.flatMap((id) => leaves(menu.getMenu(id)));
       }
@@ -107,9 +119,11 @@ export const menuBadgeService = {
         : [];
     }
 
-    /** Menus that share an action can still have different badge domains. */
+    /** Keep per-menu counts separate when multiple menus use the same action. */
     function key(item) {
-      return domains[item.id] ? `menu:${item.id}` : item.actionID;
+      return domains[item.id] || badgeSettings.get(item.xmlid, {}).countMethod
+        ? `menu:${item.id}`
+        : item.actionID;
     }
 
     /** Evict stale counts and only reload visible, subscribed actions. */
